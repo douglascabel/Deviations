@@ -31,9 +31,37 @@ The static site is written to `dist/`. Run `npm run check-links` to verify that 
 
 ### Content
 
-- `src/data/governancePool.ts` holds the satirical database: 26 departures and 26 arrivals. Each entry has its board code, initiative, target year, status cycle, dossier, schedule history and official source.
+- `src/data/governancePool.json` (typed by `governancePool.ts`) holds the satirical database: 26 departures and 26 arrivals to start, growing as weekly refreshes are merged. Each entry has its board code, initiative, target year, status cycle, dossier, schedule history and official source.
 - `src/data/governanceService.ts` holds the 24-hour rotation (`ROTATION_PERIOD = 86_400_000`). A seed derived from the UTC day shuffles each board's queue and picks the 7 featured rows. Each entry's status advances one step per day through its cycle, for example `PLEDGED → DRAFTING → SIGNED`. Ambient flips walk the rest of the queue, so nothing repeats until the pool runs out. There is no server or scheduled job; every visitor sees the same rotation on the same day.
 - `src/App.tsx` re-syncs at each rotation boundary and whenever the tab regains focus. It also schedules ambient row flips and renders the dossier panel.
+
+### Weekly content refresh
+
+The pool is `src/data/governancePool.json`. Edit it by hand any time; `npm run validate-pool` checks every rule the board depends on, and CI runs that check too.
+
+`.github/workflows/refresh-board-content.yml` proposes new entries every Monday (and on demand from the Actions tab):
+
+1. **Research:** `scripts/refresh-pool.mjs` asks Claude (`claude-opus-5-5`) to search official sites only (UN, UNFCCC, UNEP, WTO, OECD, BIS, FSB, CBD, IMO, ICAO, WHO and others listed in `scripts/pool-rules.mjs`) for real developments from about the last 30 days.
+2. **Draft:** a second request turns that research into entries in the board's deadpan voice, as structured output. By default that's 2 departures and 2 arrivals.
+3. **Check:** each draft must pass:
+   - the flap width and character-set limits, and the allowed statuses;
+   - no duplicate of an existing entry;
+   - a source URL that the search actually returned (no invented links) and that resolves.
+
+   Rejected drafts are listed with their reasons.
+4. **Propose:** accepted entries are committed to a new branch and opened as a pull request, with each entry, its source and the research brief in the description. **Nothing reaches the live board until you merge it.**
+
+Setup, once:
+- Add the repository secret `ANTHROPIC_API_KEY` (Settings → Secrets and variables → Actions). Until it exists, the workflow only logs a warning.
+- Allow Actions to open pull requests (Settings → Actions → General → Workflow permissions → "Allow GitHub Actions to create and approve pull requests").
+
+Pull requests opened by the workflow don't trigger other workflows, so the refresh job validates and builds the site itself before opening one. A run uses two Claude requests plus up to 12 web searches.
+
+To try it locally:
+
+```sh
+ANTHROPIC_API_KEY=... npm run refresh-pool -- --dry-run
+```
 
 ### Split-flap engine (`src/components/SplitFlapChar.tsx`)
 

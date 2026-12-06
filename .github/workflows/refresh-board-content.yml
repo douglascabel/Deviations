@@ -1,0 +1,90 @@
+name: Refresh board content
+
+# Once a week, Claude researches recent real governance developments on official sites and drafts
+# new satirical board entries. Entries that pass every check (scripts/pool-rules.mjs, no duplicates,
+# a source URL the research actually found and that resolves) are proposed as a pull request.
+# Nothing reaches the live board until a person reviews and merges that pull request.
+#
+# Setup (once): add the repository secret ANTHROPIC_API_KEY, and allow GitHub Actions to create
+# pull requests (Settings > Actions > General > Workflow permissions).
+
+on:
+  schedule:
+    - cron: '41 6 * * 1' # Mondays, 06:41 UTC
+  workflow_dispatch:
+    inputs:
+      departures:
+        description: New departures to propose (0-6)
+        default: '2'
+      arrivals:
+        description: New arrivals to propose (0-6)
+        default: '2'
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: refresh-board-content
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Check for the API key
+        id: key
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::warning::ANTHROPIC_API_KEY is not set; add it under Settings > Secrets and variables > Actions."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.key.outputs.present == 'true'
+        run: npm ci
+      - name: Research and draft new entries
+        id: refresh
+        if: steps.key.outputs.present == 'true'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          REFRESH_SUMMARY_PATH: ${{ runner.temp }}/board-refresh-summary.md
+          DEPARTURES: ${{ inputs.departures || '2' }}
+          ARRIVALS: ${{ inputs.arrivals || '2' }}
+        run: node scripts/refresh-pool.mjs --departures "$DEPARTURES" --arrivals "$ARRIVALS"
+      - name: Validate and build
+        if: steps.refresh.outputs.added != '' && steps.refresh.outputs.added != '0'
+        run: |
+          npm run validate-pool
+          npm run build
+      - name: Open a pull request
+        if: steps.refresh.outputs.added != '' && steps.refresh.outputs.added != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ADDED: ${{ steps.refresh.outputs.added }}
+          SUMMARY: ${{ runner.temp }}/board-refresh-summary.md
+        run: |
+          branch="content/board-refresh-$(date -u +%Y-%m-%d)-${GITHUB_RUN_ID}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add src/data/governancePool.json
+          git commit -m "content: propose ${ADDED} new board entries"
+          git push origin "$branch"
+          gh pr create \
+            --base "${{ github.event.repository.default_branch }}" \
+            --head "$branch" \
+            --title "Board content: ${ADDED} new entries ($(date -u +%Y-%m-%d))" \
+            --body-file "$SUMMARY"
+      - name: Nothing to propose
+        if: steps.key.outputs.present == 'true' && (steps.refresh.outputs.added == '' || steps.refresh.outputs.added == '0')
+        run: echo "No new entries passed the checks this week."

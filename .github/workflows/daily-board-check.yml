@@ -13,14 +13,14 @@ on:
     branches: [main]
     paths:
       - 'src/**'
-      - 'scripts/check-links.mjs'
+      - 'scripts/**'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/daily-board-check.yml'
   pull_request:
     paths:
       - 'src/**'
-      - 'scripts/check-links.mjs'
+      - 'scripts/**'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/daily-board-check.yml'
@@ -43,6 +43,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run validate-pool
       - run: npm run build
 
   links:

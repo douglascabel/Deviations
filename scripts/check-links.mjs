@@ -1,8 +1,8 @@
 // Checks every official source link in the satirical pool. Run locally: npm run check-links
 import { readFile } from 'node:fs/promises';
 
-const source = await readFile(new URL('../src/data/governancePool.ts', import.meta.url), 'utf8');
-const urls = [...new Set([...source.matchAll(/sourceUrl:\s*["']([^"']+)["']/g)].map((match) => match[1]))];
+const pool = JSON.parse(await readFile(new URL('../src/data/governancePool.json', import.meta.url), 'utf8'));
+const urls = [...new Set(pool.map((item) => item.sourceUrl))];
 let failures = 0;
 
 for (const url of urls) {

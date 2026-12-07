@@ -137,7 +137,7 @@ export interface PbrSet {
 }
 
 /** Smooth-trowelled white concrete / plaster: broad mottling, fine pitting, faint form seams. */
-export function makeConcrete(repeat: [number, number] = [6, 6]): PbrSet {
+function generateConcrete(repeat: [number, number]): PbrSet {
   const size = 512;
   const broad = fbmField(size, 4, 4, 11, 0.55);
   const grain = fbmField(size, 64, 3, 23, 0.5);
@@ -158,7 +158,7 @@ export function makeConcrete(repeat: [number, number] = [6, 6]): PbrSet {
 }
 
 /** Dense cut-pile crimson carpet: tufted fibre noise with a faint tonal cloud. */
-export function makeCarpet(repeat: [number, number]): PbrSet {
+function generateCarpet(repeat: [number, number]): PbrSet {
   const size = 512;
   const fibre = fbmField(size, 128, 2, 37, 0.6);
   const tuft = fbmField(size, 64, 2, 41, 0.5);
@@ -179,7 +179,7 @@ export function makeCarpet(repeat: [number, number]): PbrSet {
 }
 
 /** Wool-blend upholstery: a tight basket weave with slubs. */
-export function makeUpholstery(repeat: [number, number]): Omit<PbrSet, 'map'> {
+function generateUpholstery(repeat: [number, number]): Omit<PbrSet, 'map'> {
   const size = 256;
   const slub = fbmField(size, 32, 2, 71, 0.5);
   const height = new Float32Array(size * size);
@@ -238,6 +238,40 @@ export function makeTarmac(): THREE.CanvasTexture {
   texture.wrapT = THREE.RepeatWrapping;
   texture.anisotropy = 8;
   return texture;
+}
+
+/*
+ * Generating a texture set costs ~130 ms of main-thread time, so each one is generated once and
+ * shared. Callers get clones with their own tiling repeat; clones share the image (and the GPU
+ * upload), so a repeat costs nothing.
+ */
+const generated = new Map<string, Partial<PbrSet>>();
+
+function shared<T extends Partial<PbrSet>>(key: string, generate: () => T, repeat: [number, number]): T {
+  let base = generated.get(key) as T | undefined;
+  if (!base) {
+    base = generate();
+    generated.set(key, base);
+  }
+  const copy = {} as T;
+  for (const [name, texture] of Object.entries(base) as [keyof T, THREE.Texture][]) {
+    const clone = texture.clone();
+    clone.repeat.set(repeat[0], repeat[1]);
+    copy[name] = clone as T[keyof T];
+  }
+  return copy;
+}
+
+export function makeConcrete(repeat: [number, number] = [6, 6]): PbrSet {
+  return shared('concrete', () => generateConcrete([1, 1]), repeat);
+}
+
+export function makeCarpet(repeat: [number, number]): PbrSet {
+  return shared('carpet', () => generateCarpet([1, 1]), repeat);
+}
+
+export function makeUpholstery(repeat: [number, number]): Omit<PbrSet, 'map'> {
+  return shared('upholstery', () => generateUpholstery([1, 1]), repeat);
 }
 
 /**

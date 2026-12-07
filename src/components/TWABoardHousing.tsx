@@ -13,6 +13,7 @@ import Lounges from './scene/Lounge';
 import Exterior, { SUN_DIRECTION } from './scene/Exterior';
 import { BOARD_SIDE_OFFSET, BOARD_Y, FLOOR_Y, validateLayout } from './scene/layout';
 import { makeCameraColliders } from './scene/colliders';
+import { RenderStats, StaticShadows } from './scene/RenderBudget';
 import type { BoardEntry } from '../data/governanceService';
 
 export type { Selection };
@@ -231,6 +232,8 @@ export default function TWABoardHousing({ departures, arrivals, selection, onSel
       />
       <CameraRig selection={selection} focus={focus} />
       <PostProcessing quality={quality} />
+      <StaticShadows />
+      <RenderStats />
     </Canvas>
   );
 }

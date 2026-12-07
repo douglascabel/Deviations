@@ -1,4 +1,6 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as THREE from 'three';
 
 /*
@@ -197,6 +199,8 @@ interface AirlinerResources {
   stabilisers: THREE.BufferGeometry[];
   fin: THREE.BufferGeometry;
   nacelle: THREE.BufferGeometry;
+  gear: { rubber: THREE.BufferGeometry; metal: THREE.BufferGeometry };
+  engines: ReturnType<typeof makeEngineGeometry>;
   materials: Record<'paint' | 'metal' | 'engine' | 'fan' | 'exhaust' | 'rubber' | 'gear' | 'red', THREE.Material>;
 }
 
@@ -211,6 +215,8 @@ function resources(): AirlinerResources {
     stabilisers: ([1, -1] as const).map((side) => makeSurface(6.6, 4.2, 1.5, THREE.MathUtils.degToRad(35), 0.24, side)),
     fin: makeFin(),
     nacelle: makeNacelle(),
+    gear: makeGearGeometry(),
+    engines: makeEngineGeometry(),
     materials: {
       paint: new THREE.MeshPhysicalMaterial({
         map: makeLiveryTexture(),
@@ -231,54 +237,126 @@ function resources(): AirlinerResources {
   return shared;
 }
 
-function Wheel({ position }: { position: [number, number, number] }) {
-  const { materials } = resources();
-  return (
-    <group position={position} rotation={[Math.PI / 2, 0, 0]}>
-      <mesh material={materials.rubber} castShadow>
-        <cylinderGeometry args={[WHEEL_RADIUS, WHEEL_RADIUS, 0.36, 24]} />
-      </mesh>
-      <mesh material={materials.gear}>
-        <cylinderGeometry args={[WHEEL_RADIUS * 0.55, WHEEL_RADIUS * 0.55, 0.38, 16]} />
-      </mesh>
-    </group>
-  );
+/** All four engine installations (nacelles, fan faces, exhaust cones, pylons), merged per material. */
+function makeEngineGeometry() {
+  const nacelles: THREE.BufferGeometry[] = [];
+  const fans: THREE.BufferGeometry[] = [];
+  const exhausts: THREE.BufferGeometry[] = [];
+  const pylons: THREE.BufferGeometry[] = [];
+  for (const span of ENGINE_SPANS) {
+    for (const side of [1, -1]) {
+      const edge = wingLeadingEdge(span);
+      const [x, y, z] = [edge.x - 2.4, edge.y - 1.25, side * (WING.rootZ + span)];
+      nacelles.push(makeNacelle().translate(x, y, z));
+      fans.push(new THREE.CircleGeometry(0.62, 24).rotateY(-Math.PI / 2).translate(x + 0.08, y, z));
+      exhausts.push(new THREE.ConeGeometry(0.36, 0.9, 20).rotateZ(-Math.PI / 2).translate(x + 5.5, y, z));
+      pylons.push(new THREE.BoxGeometry(3.2, 0.62, 0.2).translate(x + 2.7, y + 0.92, z));
+    }
+  }
+  const merge = (list: THREE.BufferGeometry[]) => {
+    const merged = mergeGeometries(list.map((geometry) => (geometry.index ? geometry.toNonIndexed() : geometry)));
+    if (!merged) throw new Error('Unable to merge engines.');
+    return merged;
+  };
+  return { nacelles: merge(nacelles), fans: merge(fans), exhausts: merge(exhausts), pylons: merge(pylons) };
 }
 
-/** A strut from (x, top) straight down to an axle at wheel height, with wheels at the given z offsets. */
-function GearLeg({ x, z, top, axles, wheelZ }: { x: number; z: number; top: number; axles: number[]; wheelZ: number[] }) {
-  const { materials } = resources();
+interface Leg {
+  x: number;
+  z: number;
+  top: number;
+  axles: number[];
+  wheelZ: number[];
+}
+
+const LEGS: Leg[] = [
+  { x: NOSE_X + 4.6, z: 0, top: CENTRELINE - RADIUS + 0.4, axles: [0], wheelZ: [-0.3, 0.3] },
+  ...([1, -1] as const).map((side) => ({
+    x: WING.rootX + 6.4,
+    z: side * 3.5,
+    top: CENTRELINE + WING.y,
+    axles: [-0.75, 0.75],
+    wheelZ: [-0.42, 0.42],
+  })),
+];
+
+/**
+ * All landing gear as two merged geometries (tyres; struts, axles and hubs), so a whole aircraft's
+ * gear costs two draw calls instead of about forty. Tyres touch y = 0.
+ */
+function makeGearGeometry(): { rubber: THREE.BufferGeometry; metal: THREE.BufferGeometry } {
+  const rubber: THREE.BufferGeometry[] = [];
+  const metal: THREE.BufferGeometry[] = [];
   const axleY = WHEEL_RADIUS;
-  return (
-    <group position={[x, 0, z]}>
-      <mesh material={materials.gear} position={[0, (top + axleY + 0.3) / 2, 0]} castShadow>
-        <cylinderGeometry args={[0.13, 0.15, top - axleY - 0.3, 12]} />
-      </mesh>
-      {axles.length > 1 ? (
-        <mesh material={materials.gear} position={[0, axleY + 0.3, 0]} rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.09, 0.09, Math.abs(axles[axles.length - 1] - axles[0]) + 0.3, 10]} />
-        </mesh>
-      ) : null}
-      {axles.map((ax) =>
-        wheelZ.map((wz) => <Wheel key={`${ax}-${wz}`} position={[ax, axleY, wz]} />),
-      )}
-    </group>
-  );
+  for (const { x, z, top, axles, wheelZ } of LEGS) {
+    const strut = top - axleY - 0.3;
+    metal.push(new THREE.CylinderGeometry(0.13, 0.15, strut, 12).translate(x, axleY + 0.3 + strut / 2, z));
+    if (axles.length > 1) {
+      const length = Math.abs(axles[axles.length - 1] - axles[0]) + 0.3;
+      metal.push(new THREE.CylinderGeometry(0.09, 0.09, length, 10).rotateZ(Math.PI / 2).translate(x, axleY + 0.3, z));
+    }
+    for (const ax of axles) {
+      for (const wz of wheelZ) {
+        rubber.push(new THREE.CylinderGeometry(WHEEL_RADIUS, WHEEL_RADIUS, 0.36, 24).rotateX(Math.PI / 2).translate(x + ax, axleY, z + wz));
+        metal.push(new THREE.CylinderGeometry(WHEEL_RADIUS * 0.55, WHEEL_RADIUS * 0.55, 0.38, 16).rotateX(Math.PI / 2).translate(x + ax, axleY, z + wz));
+      }
+    }
+  }
+  const mergedRubber = mergeGeometries(rubber);
+  const mergedMetal = mergeGeometries(metal);
+  if (!mergedRubber || !mergedMetal) throw new Error('Unable to merge landing gear.');
+  return { rubber: mergedRubber, metal: mergedMetal };
 }
 
-export default function Airliner(props: JSX.IntrinsicElements['group']) {
-  const parts = resources();
-  const { materials } = parts;
-  const engines = useMemo(
-    () =>
-      ENGINE_SPANS.flatMap((span) =>
-        ([1, -1] as const).map((side) => {
-          const edge = wingLeadingEdge(span);
-          return { side, span, x: edge.x - 2.4, y: edge.y - 1.25, z: side * (WING.rootZ + span) };
-        }),
-      ),
+/**
+ * Exterior lights for an aircraft that is moving: a red anti-collision beacon top and bottom
+ * (one flash every 1.2 s), red/green navigation lights on the wingtips, and white wingtip strobes
+ * (a double flash every 1.4 s). Each aircraft gets its own materials so flashes are not in sync.
+ */
+function AircraftLights() {
+  const tipX = WING.rootX + WING.span * Math.tan(WING.sweep) + WING.tipChord * 0.5;
+  const tipY = CENTRELINE + WING.y + WING.span * Math.tan(WING.dihedral);
+  const tipZ = WING.rootZ + WING.span + 0.15;
+  const phase = useRef(Math.random() * 10);
+  const lamp = useMemo(() => new THREE.SphereGeometry(0.22, 10, 8), []);
+  const materials = useMemo(
+    () => ({
+      beacon: new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 0.2, 0.15), toneMapped: false }),
+      strobe: new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 4, 4), toneMapped: false }),
+      red: new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 0.15, 0.1), toneMapped: false }),
+      green: new THREE.MeshBasicMaterial({ color: new THREE.Color(0.2, 2.2, 0.6), toneMapped: false }),
+    }),
     [],
   );
+  const beacons = useRef<THREE.Group>(null);
+  const strobes = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime + phase.current;
+    if (beacons.current) beacons.current.visible = t % 1.2 < 0.14;
+    const s = t % 1.4;
+    if (strobes.current) strobes.current.visible = s < 0.05 || (s > 0.16 && s < 0.21);
+  });
+  return (
+    <group>
+      <group ref={beacons}>
+        <mesh geometry={lamp} material={materials.beacon} position={[2, CENTRELINE + RADIUS + 0.12, 0]} />
+        <mesh geometry={lamp} material={materials.beacon} position={[-4, CENTRELINE - RADIUS - 0.12, 0]} />
+      </group>
+      <mesh geometry={lamp} material={materials.green} position={[tipX, tipY, tipZ]} />
+      <mesh geometry={lamp} material={materials.red} position={[tipX, tipY, -tipZ]} />
+      <group ref={strobes}>
+        <mesh geometry={lamp} material={materials.strobe} position={[tipX + 0.6, tipY, tipZ]} />
+        <mesh geometry={lamp} material={materials.strobe} position={[tipX + 0.6, tipY, -tipZ]} />
+      </group>
+    </group>
+  );
+}
+
+type AirlinerProps = JSX.IntrinsicElements['group'] & { lights?: boolean };
+
+export default function Airliner({ lights = false, ...props }: AirlinerProps) {
+  const parts = resources();
+  const { materials } = parts;
   const finLength = 33.8;
 
   return (
@@ -321,37 +399,30 @@ export default function Airliner(props: JSX.IntrinsicElements['group']) {
         })}
         <mesh geometry={parts.fin} material={materials.red} position={[NOSE_X + finLength, upsweep(finLength) + 1.0, 0]} castShadow />
 
-        {engines.map(({ side, span, x, y, z }) => (
-          <group key={`${side}-${span}`} position={[x, y, z]}>
-            <mesh geometry={parts.nacelle} material={materials.engine} castShadow />
-            <mesh material={materials.fan} position={[0.08, 0, 0]} rotation={[0, -Math.PI / 2, 0]}>
-              <circleGeometry args={[0.62, 24]} />
-            </mesh>
-            <mesh material={materials.exhaust} position={[5.5, 0, 0]} rotation={[0, 0, -Math.PI / 2]}>
-              <coneGeometry args={[0.36, 0.9, 20]} />
-            </mesh>
-            {/* Swept pylon up into the wing's underside. */}
-            <mesh material={materials.metal} position={[2.7, 0.92, 0]}>
-              <boxGeometry args={[3.2, 0.62, 0.2]} />
-            </mesh>
-          </group>
-        ))}
+        {/* Four engines on swept pylons, merged per material. */}
+        <mesh geometry={parts.engines.nacelles} material={materials.engine} castShadow />
+        <mesh geometry={parts.engines.fans} material={materials.fan} />
+        <mesh geometry={parts.engines.exhausts} material={materials.exhaust} />
+        <mesh geometry={parts.engines.pylons} material={materials.metal} />
       </group>
 
       {/* Gear: tyres touch y = 0. */}
-      <GearLeg x={NOSE_X + 4.6} z={0} top={CENTRELINE - RADIUS + 0.4} axles={[0]} wheelZ={[-0.3, 0.3]} />
-      {([1, -1] as const).map((side) => (
-        <GearLeg
-          key={side}
-          x={WING.rootX + 6.4}
-          z={side * 3.5}
-          top={CENTRELINE + WING.y}
-          axles={[-0.75, 0.75]}
-          wheelZ={[-0.42, 0.42]}
-        />
-      ))}
+      <mesh geometry={parts.gear.rubber} material={materials.rubber} castShadow />
+      <mesh geometry={parts.gear.metal} material={materials.gear} castShadow />
+      {lights ? <AircraftLights /> : null}
     </group>
   );
 }
 
 export const AIRLINER_FOOTPRINT = { length: LENGTH, span: 2 * (WING.rootZ + WING.span) };
+
+/**
+ * Service points in the aircraft's local frame (nose toward -x, right wing toward +z, ground y = 0),
+ * used to park ground vehicles exactly where they work without touching the airframe.
+ */
+export const SERVICE_POINTS = {
+  noseGearX: NOSE_X + 4.6,
+  forwardCargoDoor: { x: NOSE_X + 10, y: 2.2, z: 1.6 },
+  rearServiceDoor: { x: NOSE_X + 38, y: 3.1, z: 1.5 },
+  refuelPoint: { x: 4.5, y: CENTRELINE + WING.y + 14 * Math.tan(WING.dihedral) - 0.25, z: 15.5 },
+};

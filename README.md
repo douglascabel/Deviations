@@ -33,7 +33,7 @@ The static site is written to `dist/`. Run `npm run check-links` to verify that 
 
 - `src/data/governancePool.json` (typed by `governancePool.ts`) holds the satirical database: 26 departures and 26 arrivals to start, growing as weekly refreshes are merged. Each entry has its board code, initiative, target year, status cycle, dossier, schedule history and official source.
 - `src/data/governanceService.ts` holds the 24-hour rotation (`ROTATION_PERIOD = 86_400_000`). A seed derived from the UTC day shuffles each board's queue and picks the 7 featured rows. Each entry's status advances one step per day through its cycle, for example `PLEDGED → DRAFTING → SIGNED`. Ambient flips walk the rest of the queue, so nothing repeats until the pool runs out. There is no server or scheduled job; every visitor sees the same rotation on the same day.
-- `src/App.tsx` re-syncs at each rotation boundary and whenever the tab regains focus. It also schedules ambient row flips: one row on one board turns over every 10 to 15 seconds, never skipped and never the row whose dossier is open. It renders the dossier panel too.
+- `src/App.tsx` re-syncs at each rotation boundary and whenever the tab regains focus. It also schedules ambient row flips: one row on one board turns over every 10 to 15 seconds, never skipped and never the row whose dossier is open. It renders the dossier panel and the **Sources** panel too. `src/components/SourcesPanel.tsx` lists every official website the database cites, grouped by site, with clickable links. It marks the entries on the board now, and clicking one opens its dossier.
 
 ### Weekly content refresh
 
@@ -78,15 +78,36 @@ ANTHROPIC_API_KEY=... npm run refresh-pool -- --dry-run
 - `Shell.tsx` builds the double-curved, winged vault as a parametric surface, with baked ambient occlusion, rounded concrete rims, a skylight seam and flared piers.
 - `GlassWall.tsx` builds the raked, faceted green-tinted curtain wall, whose top edge follows the shell, plus instanced mullions and transoms.
 - `SideWalls.tsx` closes both flanks of the hall. Each white sculpted wall rises to meet the shell and follows the rake of the glass. It has a cove at the floor joint, an upper balcony with a rounded parapet and red-carpeted deck, and an oval portal into a red-carpeted flight tube lit from its far end.
-- `Lounge.tsx` builds three sculpted lounge islands: an undercut white rim, a carpeted well, a continuous upholstered bench with sheen, a pedestal table and steps. It also lays the crimson carpet floor.
+- `Lounge.tsx` builds three sculpted lounge islands and lays the crimson carpet floor. Each island has:
+  - a low white parapet, undercut at the base;
+  - a carpeted well one 15 cm step above the floor, entered through an opening in the parapet and the cushion ring, so there's nothing to climb over;
+  - ten upholstered cushions, a tulip table with a globe lamp, a warm cove light under the seat fronts, and a warm downlight from the vault.
+
+  The parts are merged per material, one draw call each.
 - `Airliner.tsx` builds a complete four-engine, swept-wing jetliner of the early-1960s type:
   - an upswept fuselage with a painted livery (cabin windows, windscreen, cheatline, doors, bare-metal belly; no airline marks);
   - dihedral wings and both tailplanes, plus the fin;
   - four nacelles on pylons with fan faces and exhaust cones;
   - nose and main gear whose tyres sit exactly on the apron.
-- `Exterior.tsx` builds the gradient sky with sun glow, the apron with taxi markings, the parked and taxiing jets with soft ground shadows, and a distant tower and hangars.
+- `Exterior.tsx` builds the gradient sky with sun glow, the apron with taxi markings, and the parked and taxiing jets with soft ground shadows.
+- `Apron.tsx` runs a turnaround around each parked jet, laid out in the aircraft's own frame and checked for clearance against the airframe:
+  - a baggage train that drives in, waits while bags ride up the belt loader, and leaves;
+  - a catering truck whose box rises to the rear door;
+  - a fuel truck with its hose to the wing;
+  - a pushback tug, a ground power unit, ground crew, and flashing amber beacons.
+- `Facilities.tsx` builds the airfield beyond the apron:
+  - a runway with a jet taking off and landing on a loop (moving jets show beacon, navigation and strobe lights);
+  - an arched maintenance hangar with its doors open onto a lit interior;
+  - a cargo warehouse with docks, containers and a working forklift;
+  - floodlight masts and the control tower.
 - `textures.ts` generates tileable procedural PBR maps (colour, normal, roughness) for concrete, carpet, upholstery and tarmac. There are no binary assets, and nothing is downloaded at runtime.
 - Rendering uses soft shadow maps and contact shadows, image-based lighting from code-generated light cards (no HDRI download), bloom, ACES Filmic tone mapping, SMAA and a vignette. `PerformanceMonitor` lowers resolution and bloom on slower GPUs.
+- Performance:
+  - **Code splitting:** the 3D scene loads as a lazy chunk, so the page chrome paints first. The entry is ~62 kB gzipped.
+  - **Shared textures:** each procedural texture set is generated once and shared (`textures.ts`).
+  - **Static shadows:** the sun's shadow map renders on load instead of every frame, since nothing inside it moves (`RenderBudget.tsx`).
+  - **Merged geometry:** vehicles, buildings, landing gear and engines are merged per material.
+  - **Live stats:** add `?stats` to the URL for frame rate, draw calls, triangles and shader programs.
 - `CameraControls` provides damped orbit and zoom, and glides to a row when it's selected.
   - `colliders.ts` holds invisible low-resolution copies of the vault, walls, glass, balconies and floor. The camera collides with these, so it can never pass through a surface. Clipping through geometry was what made walls look see-through.
   - Phones in portrait get a wider lens and frame one board at a time, with a Departures / Arrivals switch. They also get lighter shadow maps and a capped pixel ratio.

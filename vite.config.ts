@@ -15,5 +15,11 @@ export default defineConfig(({ mode }) => {
   return {
     base: normalizeBasePath(env.VITE_BASE_PATH),
     plugins: [react()],
+    build: {
+      // The lazily loaded 3D scene chunk carries three.js (~1.1 MB minified, ~330 kB gzipped).
+      // It is split from the entry by the dynamic import in App.tsx, not by manual chunking:
+      // forcing vendor chunks created a circular chunk dependency that failed at startup.
+      chunkSizeWarningLimit: 1200,
+    },
   };
 });

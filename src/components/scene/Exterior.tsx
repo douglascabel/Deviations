@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { makeTarmac } from './textures';
 import { FLOOR_Y } from './layout';
 import Airliner, { AIRLINER_FOOTPRINT } from './Airliner';
+import { Turnaround } from './Apron';
+import Facilities from './Facilities';
 
 const APRON_Y = FLOOR_Y - 0.5;
 
@@ -89,10 +91,19 @@ function makeShadowTexture(): THREE.CanvasTexture {
 
 const shadowTexture = makeShadowTexture();
 
-function ParkedAirliner({ position, rotation }: { position: [number, number, number]; rotation: number }) {
+interface AirlinerOnApronProps {
+  position: [number, number, number];
+  rotation: number;
+  /** Ground handling around a parked aircraft; offset staggers the turnarounds. */
+  turnaround?: number;
+  lights?: boolean;
+}
+
+function ParkedAirliner({ position, rotation, turnaround, lights = false }: AirlinerOnApronProps) {
   return (
     <group position={position} rotation={[0, rotation, 0]}>
-      <Airliner />
+      <Airliner lights={lights} />
+      {turnaround !== undefined ? <Turnaround offset={turnaround} /> : null}
       <mesh position={[0.5, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={1}>
         <planeGeometry args={[AIRLINER_FOOTPRINT.length * 1.05, AIRLINER_FOOTPRINT.span * 1.05]} />
         <meshBasicMaterial map={shadowTexture} transparent opacity={0.55} depthWrite={false} />
@@ -111,7 +122,7 @@ function TaxiingAirliner() {
   });
   return (
     <group ref={group} position={[0, 0, 0]}>
-      <ParkedAirliner position={[0, APRON_Y, -150]} rotation={0} />
+      <ParkedAirliner position={[0, APRON_Y, -150]} rotation={0} lights />
     </group>
   );
 }
@@ -130,26 +141,10 @@ export default function Exterior() {
         <planeGeometry args={[1000, 480]} />
         <meshStandardMaterial map={tarmac} roughness={0.92} metalness={0} />
       </mesh>
-      <ParkedAirliner position={[-34, APRON_Y, -62]} rotation={-0.95} />
-      <ParkedAirliner position={[38, APRON_Y, -78]} rotation={-2.3} />
+      <ParkedAirliner position={[-34, APRON_Y, -62]} rotation={-0.95} turnaround={0} />
+      <ParkedAirliner position={[38, APRON_Y, -78]} rotation={-2.3} turnaround={47} />
       <TaxiingAirliner />
-      {/* Distant control tower and hangars, softened by haze. */}
-      <group position={[0, APRON_Y, -330]}>
-        <mesh position={[-120, 18, 0]}>
-          <cylinderGeometry args={[3, 4, 36, 16]} />
-          <meshStandardMaterial color="#C3C8C8" roughness={0.8} />
-        </mesh>
-        <mesh position={[-120, 38, 0]}>
-          <cylinderGeometry args={[7, 5, 6, 16]} />
-          <meshStandardMaterial color="#6B7F86" roughness={0.3} metalness={0.4} />
-        </mesh>
-        {[-40, 30, 95].map((x, index) => (
-          <mesh key={x} position={[x, 9, -20 - index * 12]}>
-            <boxGeometry args={[60, 18, 40]} />
-            <meshStandardMaterial color="#BFC3BF" roughness={0.85} />
-          </mesh>
-        ))}
-      </group>
+      <Facilities apronY={APRON_Y} />
     </group>
   );
 }

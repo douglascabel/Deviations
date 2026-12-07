@@ -1,5 +1,8 @@
-import { useEffect, useState } from 'react';
-import TWABoardHousing, { type Selection } from './components/TWABoardHousing';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import type { Selection } from './components/TWABoardHousing';
+
+// The 3D scene (three.js and friends) loads as a separate chunk, so the page chrome appears first.
+const TWABoardHousing = lazy(() => import('./components/TWABoardHousing'));
 import {
   ROTATION_PERIOD,
   ROWS_PER_BOARD,
@@ -12,6 +15,7 @@ import {
   type BoardState,
 } from './data/governanceService';
 import { muteSound, unmuteSound } from './utils/soundEngine';
+import SourcesPanel from './components/SourcesPanel';
 
 /**
  * A row turns over every 10 to 15 seconds. Flips are planned up to 14.5 s apart, leaving half a
@@ -43,6 +47,7 @@ export default function App() {
   const [reshuffle, setReshuffle] = useState(0);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [isMuted, setIsMuted] = useState(true);
+  const [showSources, setShowSources] = useState(false);
   const compact = useCompactLayout();
   const [focusBoard, setFocusBoard] = useState<Board>('departures');
 
@@ -142,6 +147,14 @@ export default function App() {
           </span>
           <button
             type="button"
+            onClick={() => setShowSources((open) => !open)}
+            aria-expanded={showSources}
+            className="pointer-events-auto border border-[#596058]/30 bg-[#eef1ee]/75 px-3 py-2 text-[9px] font-semibold uppercase tracking-[0.18em] text-[#3b433d] backdrop-blur transition hover:border-[#596058]/65 hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#596058]"
+          >
+            Sources
+          </button>
+          <button
+            type="button"
             onClick={toggleSound}
             aria-label={isMuted ? 'Unmute split-flap sound' : 'Mute split-flap sound'}
             aria-pressed={!isMuted}
@@ -154,13 +167,21 @@ export default function App() {
 
       <section className="relative flex min-h-0 flex-1 items-center justify-center">
         <div className="absolute inset-0">
-          <TWABoardHousing
-            departures={board.departures}
-            arrivals={board.arrivals}
-            selection={selection}
-            onSelect={setSelection}
-            focus={compact ? focusBoard : null}
-          />
+          <Suspense
+            fallback={
+              <p className="flex h-full items-center justify-center text-[10px] uppercase tracking-[0.3em] text-[#4f5852]">
+                Now boarding…
+              </p>
+            }
+          >
+            <TWABoardHousing
+              departures={board.departures}
+              arrivals={board.arrivals}
+              selection={selection}
+              onSelect={setSelection}
+              focus={compact ? focusBoard : null}
+            />
+          </Suspense>
         </div>
         <p className="pointer-events-none absolute bottom-7 left-4 z-10 hidden max-w-56 text-[10px] leading-relaxed tracking-[0.12em] text-[#4a504a] sm:left-6 sm:block">
           SATIRE. ENTRIES PARODY REAL<br />
@@ -202,6 +223,23 @@ export default function App() {
           <span className="text-sm leading-none" aria-hidden="true">↻</span>
           <span className={compact ? 'sr-only' : undefined}>Reshuffle Board</span>
         </button>
+        {showSources ? (
+          <SourcesPanel
+            onBoard={new Set([...board.departures, ...board.arrivals].map((entry) => entry.id))}
+            onOpenEntry={(id) => {
+              for (const side of ['departures', 'arrivals'] as const) {
+                const row = board[side].findIndex((entry) => entry.id === id);
+                if (row >= 0) {
+                  setShowSources(false);
+                  if (compact) setFocusBoard(side);
+                  setSelection({ board: side, row });
+                  return;
+                }
+              }
+            }}
+            onClose={() => setShowSources(false)}
+          />
+        ) : null}
         {selection && selectedItem ? (
           <aside
             role="dialog"

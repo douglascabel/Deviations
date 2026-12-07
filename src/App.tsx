@@ -13,6 +13,13 @@ import {
 } from './data/governanceService';
 import { muteSound, unmuteSound } from './utils/soundEngine';
 
+/**
+ * A row turns over every 10 to 15 seconds. Flips are planned up to 14.5 s apart, leaving half a
+ * second of margin for timer jitter on a busy device.
+ */
+const AMBIENT_MIN_MS = 10_000;
+const AMBIENT_MAX_MS = 14_500;
+
 /** True on narrow portrait screens (phones), where one board is framed at a time. */
 function useCompactLayout(): boolean {
   const query = '(max-aspect-ratio: 1/1) and (max-width: 820px)';
@@ -70,19 +77,35 @@ export default function App() {
     };
   }, [reshuffle]);
 
-  // Ambient flips: every 6 to 30 seconds one row on one board turns over to the next item in its queue.
+  // Ambient flips: every 10 to 15 seconds exactly one row turns over on one of the boards. A tick is
+  // never skipped: the row open in the dossier is excluded from the draw rather than ending the
+  // tick, and if the chosen board has nothing new to show, the other board flips instead.
   useEffect(() => {
     let timer = 0;
+    const flipOnce = (current: BoardState): BoardState => {
+      const first: Board = Math.random() < 0.5 ? 'departures' : 'arrivals';
+      const sides: Board[] = [first, first === 'departures' ? 'arrivals' : 'departures'];
+      for (const side of sides) {
+        const rows = Array.from({ length: ROWS_PER_BOARD }, (_, row) => row).filter(
+          (row) => !(selection?.board === side && selection.row === row),
+        );
+        const row = rows[Math.floor(Math.random() * rows.length)];
+        const next = ambientFlip(current, side, row);
+        if (next !== current) return next;
+      }
+      return current;
+    };
+    // Each flip is planned from the previous flip's planned time, not from when its timer happened to
+    // run, so a busy main thread can't push the gaps past the ceiling.
+    let plannedAt = performance.now();
     const schedule = () => {
+      plannedAt += AMBIENT_MIN_MS + Math.random() * (AMBIENT_MAX_MS - AMBIENT_MIN_MS);
       timer = window.setTimeout(() => {
-        setBoard((current) => {
-          const side: Board = Math.random() < 0.5 ? 'departures' : 'arrivals';
-          const row = Math.floor(Math.random() * ROWS_PER_BOARD);
-          if (selection?.board === side && selection.row === row) return current;
-          return ambientFlip(current, side, row);
-        });
+        setBoard(flipOnce);
+        // After a long stall (e.g. a hidden tab), restart the rhythm rather than firing a burst.
+        if (performance.now() - plannedAt > AMBIENT_MAX_MS) plannedAt = performance.now();
         schedule();
-      }, 6000 + Math.random() * 24000);
+      }, Math.max(0, plannedAt - performance.now()));
     };
     schedule();
     return () => window.clearTimeout(timer);

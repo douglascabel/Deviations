@@ -33,7 +33,7 @@ The static site is written to `dist/`. Run `npm run check-links` to verify that 
 
 - `src/data/governancePool.json` (typed by `governancePool.ts`) holds the satirical database: 26 departures and 26 arrivals to start, growing as weekly refreshes are merged. Each entry has its board code, initiative, target year, status cycle, dossier, schedule history and official source.
 - `src/data/governanceService.ts` holds the 24-hour rotation (`ROTATION_PERIOD = 86_400_000`). A seed derived from the UTC day shuffles each board's queue and picks the 7 featured rows. Each entry's status advances one step per day through its cycle, for example `PLEDGED → DRAFTING → SIGNED`. Ambient flips walk the rest of the queue, so nothing repeats until the pool runs out. There is no server or scheduled job; every visitor sees the same rotation on the same day.
-- `src/App.tsx` re-syncs at each rotation boundary and whenever the tab regains focus. It also schedules ambient row flips and renders the dossier panel.
+- `src/App.tsx` re-syncs at each rotation boundary and whenever the tab regains focus. It also schedules ambient row flips: one row on one board turns over every 10 to 15 seconds, never skipped and never the row whose dossier is open. It renders the dossier panel too.
 
 ### Weekly content refresh
 

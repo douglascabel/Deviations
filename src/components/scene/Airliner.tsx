@@ -356,13 +356,15 @@ type AirlinerProps = JSX.IntrinsicElements['group'] & { lights?: boolean };
 
 export default function Airliner({ lights = false, ...props }: AirlinerProps) {
   const parts = resources();
+  // Moving aircraft must not cast into the shadow map, which is rendered once and would freeze them.
+  const cast = !lights;
   const { materials } = parts;
   const finLength = 33.8;
 
   return (
     <group {...props}>
       <group position={[0, CENTRELINE, 0]}>
-        <mesh geometry={parts.fuselage} material={materials.paint} castShadow receiveShadow />
+        <mesh geometry={parts.fuselage} material={materials.paint} castShadow={cast} receiveShadow />
 
         {parts.wings.map((geometry, index) => {
           const side = index === 0 ? 1 : -1;
@@ -374,7 +376,7 @@ export default function Airliner({ lights = false, ...props }: AirlinerProps) {
               position={[WING.rootX, WING.y, side * WING.rootZ]}
               // Positive X rotation would droop a +z wingtip; negate so both tips rise.
               rotation={[-side * WING.dihedral, 0, 0]}
-              castShadow
+              castShadow={cast}
               receiveShadow
             />
           );
@@ -393,22 +395,22 @@ export default function Airliner({ lights = false, ...props }: AirlinerProps) {
               material={materials.metal}
               position={[NOSE_X + 40, upsweep(40) + 0.25, side * 0.5]}
               rotation={[-side * THREE.MathUtils.degToRad(4), 0, 0]}
-              castShadow
+              castShadow={cast}
             />
           );
         })}
-        <mesh geometry={parts.fin} material={materials.red} position={[NOSE_X + finLength, upsweep(finLength) + 1.0, 0]} castShadow />
+        <mesh geometry={parts.fin} material={materials.red} position={[NOSE_X + finLength, upsweep(finLength) + 1.0, 0]} castShadow={cast} />
 
         {/* Four engines on swept pylons, merged per material. */}
-        <mesh geometry={parts.engines.nacelles} material={materials.engine} castShadow />
+        <mesh geometry={parts.engines.nacelles} material={materials.engine} castShadow={cast} />
         <mesh geometry={parts.engines.fans} material={materials.fan} />
         <mesh geometry={parts.engines.exhausts} material={materials.exhaust} />
         <mesh geometry={parts.engines.pylons} material={materials.metal} />
       </group>
 
       {/* Gear: tyres touch y = 0. */}
-      <mesh geometry={parts.gear.rubber} material={materials.rubber} castShadow />
-      <mesh geometry={parts.gear.metal} material={materials.gear} castShadow />
+      <mesh geometry={parts.gear.rubber} material={materials.rubber} castShadow={cast} />
+      <mesh geometry={parts.gear.metal} material={materials.gear} castShadow={cast} />
       {lights ? <AircraftLights /> : null}
     </group>
   );

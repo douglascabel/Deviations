@@ -18,7 +18,8 @@ import { SERVICE_POINTS } from './Airliner';
  *  - ground crew move about the belt loader, and every vehicle has a flashing amber beacon.
  *
  * Each vehicle body is built from boxes merged into one geometry per material, so a vehicle costs
- * two or three draw calls. One useFrame drives the whole turnaround.
+ * two or three draw calls. One useFrame drives the whole turnaround. Only parked vehicles cast into
+ * the sun's shadow map (it is rendered once); moving ones keep soft contact shadows.
  */
 
 const TURN = 96;
@@ -301,7 +302,7 @@ export function Turnaround({ offset = 0 }: { offset?: number }) {
     <group>
       {/* Baggage train. */}
       <group ref={tug}>
-        <mesh geometry={parts.tug} material={m.yellow} castShadow />
+        <mesh geometry={parts.tug} material={m.yellow} />
         <mesh geometry={parts.tugWheels} material={m.rubber} />
         <Beacon y={2.35} index={0} />
         <Blob length={2.4} width={1.4} />
@@ -318,7 +319,7 @@ export function Turnaround({ offset = 0 }: { offset?: number }) {
       {/* Belt loader at the forward cargo door, belt rising toward the fuselage. */}
       <group position={[door.x, 0, beltCentre.z]} rotation={[0, Math.PI / 2, 0]}>
         <group position={[0, 0, 0]}>
-          <mesh geometry={parts.loaderBody} material={m.white} position={[2.6, 0, 0]} />
+          <mesh geometry={parts.loaderBody} material={m.white} position={[2.6, 0, 0]} castShadow />
           <mesh geometry={parts.loaderWheels} material={m.rubber} position={[2.6, 0, 0]} />
           <Beacon y={2.55} x={0.2} index={1} />
           <Blob length={7} width={1.8} />
@@ -329,10 +330,10 @@ export function Turnaround({ offset = 0 }: { offset?: number }) {
 
       {/* Catering truck at the rear service door, box rising to the door sill. */}
       <group position={[rear.x, 0, rear.z + 4.7]} rotation={[0, Math.PI / 2, 0]}>
-        <mesh geometry={parts.cateringCab} material={m.white} />
+        <mesh geometry={parts.cateringCab} material={m.white} castShadow />
         <mesh geometry={parts.cateringWheels} material={m.rubber} />
         <group ref={cateringBox} position={[1.7, 1.1, 0]}>
-          <mesh geometry={parts.cateringBox} material={m.white} castShadow />
+          <mesh geometry={parts.cateringBox} material={m.white} />
         </group>
         <Beacon y={2.85} x={-3.8} index={2} />
         <Blob length={8} width={2.3} />
@@ -355,7 +356,7 @@ export function Turnaround({ offset = 0 }: { offset?: number }) {
         <Blob length={5.2} width={2.8} />
       </group>
       <group position={[SERVICE_POINTS.noseGearX - 1.5, 0, -4.2]}>
-        <mesh geometry={parts.gpu} material={m.grey} />
+        <mesh geometry={parts.gpu} material={m.grey} castShadow />
         <Blob length={2.2} width={1.3} />
       </group>
 

@@ -6,7 +6,7 @@ import Airliner from './Airliner';
 
 /*
  * The airfield beyond the apron, sized to be read at a distance through the glass:
- *  - a runway with centreline and edge lights, with one jet taking off and one landing on a loop;
+ *  - runway edge lights, with one jet taking off and one landing on a loop;
  *  - an arched maintenance hangar with its doors part open and a lit interior holding a tail fin;
  *  - a sawtooth-roofed cargo warehouse with loading docks, ULD containers and a working forklift;
  *  - floodlight masts and the control tower.
@@ -33,8 +33,6 @@ function useFacilityResources() {
     const accent = new THREE.MeshStandardMaterial({ color: '#B3202E', roughness: 0.5 });
     const lamp = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 2.1, 1.8), toneMapped: false });
     const edgeLight = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.0, 1.9, 1.5), toneMapped: false });
-    const runway = new THREE.MeshStandardMaterial({ color: '#4E5250', roughness: 0.95 });
-    const paint = new THREE.MeshStandardMaterial({ color: '#E8E8E2', roughness: 0.8 });
     const uld = new THREE.MeshStandardMaterial({ color: '#B8BDC0', roughness: 0.5, metalness: 0.6 });
     const forklift = new THREE.MeshStandardMaterial({ color: '#E2B11E', roughness: 0.5 });
 
@@ -83,11 +81,7 @@ function useFacilityResources() {
     const mastGeometry = merge([new THREE.CylinderGeometry(0.35, 0.6, 30, 10).translate(0, 15, 0), box(5, 1.6, 1.2, 0, 30.8, 0)]);
     const mastLamp = new THREE.PlaneGeometry(4.6, 1.2).translate(0, 30.8, 0.62);
 
-    // Runway: asphalt strip with centreline dashes and edge lights.
-    const runwayStrip = new THREE.PlaneGeometry(1600, 46).rotateX(-Math.PI / 2);
-    const centreline = merge(
-      Array.from({ length: 53 }, (_, index) => new THREE.PlaneGeometry(18, 0.9).rotateX(-Math.PI / 2).translate(-780 + index * 30, 0.02, 0)),
-    );
+    // Runway edge lights (the runway surface and its markings are in Ground.tsx).
     const edgeLights = merge(
       Array.from({ length: 81 }, (_, index) =>
         [-1, 1].map((side) => new THREE.SphereGeometry(0.35, 6, 4).translate(-800 + index * 20, 0.4, side * 24)),
@@ -100,8 +94,8 @@ function useFacilityResources() {
     const towerRoof = new THREE.CylinderGeometry(4, 7.8, 1.6, 20).translate(0, 46.9, 0);
 
     return {
-      materials: { cladding, roof, dark, interior, accent, lamp, edgeLight, runway, paint, uld, forklift },
-      geometries: { vault, hangarWalls, hangarAccent, hangarInterior, tail, shed, teeth, docks, litDocks, ulds, mastGeometry, mastLamp, runwayStrip, centreline, edgeLights, tower, towerCab, towerRoof },
+      materials: { cladding, roof, dark, interior, accent, lamp, edgeLight, uld, forklift },
+      geometries: { vault, hangarWalls, hangarAccent, hangarInterior, tail, shed, teeth, docks, litDocks, ulds, mastGeometry, mastLamp, edgeLights, tower, towerCab, towerRoof },
     };
   }, []);
 }
@@ -195,8 +189,6 @@ export default function Facilities({ apronY }: { apronY: number }) {
     <group>
       {/* Runway and its traffic. */}
       <group position={[0, apronY + 0.03, RUNWAY_Z]}>
-        <mesh geometry={g.runwayStrip} material={m.runway} receiveShadow />
-        <mesh geometry={g.centreline} material={m.paint} />
         <mesh geometry={g.edgeLights} material={m.edgeLight} />
       </group>
       <RunwayTraffic apronY={apronY} />

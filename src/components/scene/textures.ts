@@ -201,44 +201,6 @@ function generateUpholstery(repeat: [number, number]): Omit<PbrSet, 'map'> {
   };
 }
 
-/** Weathered apron concrete with expansion joints and painted taxi guidance. */
-export function makeTarmac(): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 1024;
-  canvas.height = 1024;
-  const context = canvas.getContext('2d');
-  if (!context) throw new Error('Unable to create the apron texture.');
-  context.fillStyle = '#8F918E';
-  context.fillRect(0, 0, 1024, 1024);
-  const random = seeded(97);
-  for (let index = 0; index < 22000; index += 1) {
-    const shade = 120 + random() * 50;
-    context.fillStyle = `rgba(${shade}, ${shade + 2}, ${shade}, 0.18)`;
-    context.fillRect(random() * 1024, random() * 1024, 1 + random() * 3, 1 + random() * 3);
-  }
-  context.strokeStyle = 'rgba(70, 72, 70, 0.55)';
-  context.lineWidth = 2;
-  for (let line = 0; line <= 1024; line += 128) {
-    context.beginPath();
-    context.moveTo(line, 0);
-    context.lineTo(line, 1024);
-    context.moveTo(0, line);
-    context.lineTo(1024, line);
-    context.stroke();
-  }
-  context.strokeStyle = 'rgba(232, 182, 52, 0.85)';
-  context.lineWidth = 10;
-  context.beginPath();
-  context.moveTo(512, 0);
-  context.lineTo(512, 1024);
-  context.stroke();
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.RepeatWrapping;
-  texture.anisotropy = 8;
-  return texture;
-}
 
 /*
  * Generating a texture set costs ~130 ms of main-thread time, so each one is generated once and
@@ -292,4 +254,143 @@ export function makeCarpetMaterial(set: PbrSet, normalStrength = 0.7): THREE.Mes
     sheenRoughness: 0.9,
     envMapIntensity: 0.3,
   });
+}
+
+/** Apron concrete: 4 x 4 slabs per tile with sealed joints, per-slab tone, wear and stains. */
+function generateSlabs(repeat: [number, number]): PbrSet {
+  // Seen from 40 m or more, so 256 px (about 8 cm per pixel on a 20 m tile) is plenty.
+  const size = 256;
+  const slabs = 4;
+  const cell = size / slabs;
+  const grain = fbmField(size, 32, 3, 101, 0.5);
+  const cloud = fbmField(size, 4, 4, 103, 0.55);
+  const stain = fbmField(size, 8, 4, 107, 0.6);
+  const random = seeded(109);
+  const slabTone = Array.from({ length: slabs * slabs }, () => random() * 0.16 - 0.08);
+  const height = new Float32Array(size * size);
+  const tone = new Float32Array(size * size);
+  const rough = new Float32Array(size * size);
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const index = y * size + x;
+      const jx = Math.min(x % cell, cell - (x % cell));
+      const jy = Math.min(y % cell, cell - (y % cell));
+      const joint = Math.min(jx, jy) < 1 ? 1 : 0;
+      const slab = slabTone[Math.floor(y / cell) * slabs + Math.floor(x / cell)];
+      const oil = Math.max(0, stain[index] - 0.62) * 2.2;
+      height[index] = grain[index] * 0.4 - joint * 0.45;
+      tone[index] = 0.62 + slab * 0.6 + cloud[index] * 0.18 + grain[index] * 0.08 - oil * 0.35 - joint * 0.12;
+      rough[index] = 0.82 + grain[index] * 0.12 - oil * 0.3;
+    }
+  }
+  return {
+    map: colorMap(tone, size, [96, 98, 96], [212, 212, 205], repeat),
+    normalMap: normalMap(height, size, 2.4, repeat),
+    roughnessMap: grayMap(rough, size, repeat),
+  };
+}
+
+/** Airfield grass: mown turf with clumps and dry patches. */
+function generateGrass(repeat: [number, number]): PbrSet {
+  const size = 256;
+  const blades = fbmField(size, 64, 2, 211, 0.6);
+  const clumps = fbmField(size, 8, 3, 223, 0.55);
+  const dry = fbmField(size, 4, 3, 227, 0.5);
+  const tone = new Float32Array(size * size);
+  const height = new Float32Array(size * size);
+  const rough = new Float32Array(size * size);
+  const data = new Uint8Array(size * size * 4);
+  for (let index = 0; index < tone.length; index += 1) {
+    const dryness = Math.max(0, dry[index] - 0.5) * 1.6;
+    const shade = 0.35 + blades[index] * 0.4 + clumps[index] * 0.25;
+    // Blend between green turf and straw-coloured dry grass.
+    data[index * 4] = (62 + 70 * dryness) * shade * 1.6;
+    data[index * 4 + 1] = (88 + 40 * dryness) * shade * 1.6;
+    data[index * 4 + 2] = (44 + 20 * dryness) * shade * 1.4;
+    data[index * 4 + 3] = 255;
+    height[index] = blades[index] * 0.7 + clumps[index] * 0.3;
+    rough[index] = 0.95;
+  }
+  const map = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(repeat[0], repeat[1]);
+  map.minFilter = THREE.LinearMipmapLinearFilter;
+  map.generateMipmaps = true;
+  map.anisotropy = 8;
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.needsUpdate = true;
+  return { map, normalMap: normalMap(height, size, 3, repeat), roughnessMap: grayMap(rough, size, repeat) };
+}
+
+/** Runway and taxiway asphalt: dark aggregate, rubber deposits, fine cracks. */
+function generateAsphalt(repeat: [number, number]): PbrSet {
+  const size = 256;
+  const aggregate = fbmField(size, 128, 2, 307, 0.65);
+  const patch = fbmField(size, 4, 3, 311, 0.55);
+  const tone = new Float32Array(size * size);
+  const height = new Float32Array(size * size);
+  const rough = new Float32Array(size * size);
+  for (let index = 0; index < tone.length; index += 1) {
+    tone[index] = 0.28 + aggregate[index] * 0.35 + patch[index] * 0.25;
+    height[index] = aggregate[index];
+    rough[index] = 0.88 + aggregate[index] * 0.1;
+  }
+  return {
+    map: colorMap(tone, size, [38, 39, 40], [130, 130, 128], repeat),
+    normalMap: normalMap(height, size, 3.2, repeat),
+    roughnessMap: grayMap(rough, size, repeat),
+  };
+}
+
+export function makeSlabs(repeat: [number, number]): PbrSet {
+  return shared('slabs', () => generateSlabs([1, 1]), repeat);
+}
+
+export function makeGrass(repeat: [number, number]): PbrSet {
+  return shared('grass', () => generateGrass([1, 1]), repeat);
+}
+
+export function makeAsphalt(repeat: [number, number]): PbrSet {
+  return shared('asphalt', () => generateAsphalt([1, 1]), repeat);
+}
+
+/**
+ * Breaks up visible tiling on large surfaces: modulates the albedo with low-frequency value noise
+ * sampled in world space, so neighbouring tiles of the same texture never look identical.
+ */
+export function addMacroVariation<T extends THREE.MeshStandardMaterial>(material: T, scale: number, strength: number): T {
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uMacroScale = { value: scale };
+    shader.uniforms.uMacroStrength = { value: strength };
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vMacroWorld;')
+      .replace(
+        '#include <project_vertex>',
+        '#include <project_vertex>\nvMacroWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;',
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+varying vec3 vMacroWorld;
+uniform float uMacroScale;
+uniform float uMacroStrength;
+float macroHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float macroNoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(macroHash(i), macroHash(i + vec2(1.0, 0.0)), u.x), mix(macroHash(i + vec2(0.0, 1.0)), macroHash(i + vec2(1.0, 1.0)), u.x), u.y);
+}`,
+      )
+      .replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+vec2 macroUv = vMacroWorld.xz * uMacroScale;
+float macro = macroNoise(macroUv) * 0.6 + macroNoise(macroUv * 2.7 + 13.1) * 0.4;
+diffuseColor.rgb *= 1.0 + uMacroStrength * (macro - 0.5);`,
+      );
+  };
+  material.customProgramCacheKey = () => `macro-${scale}-${strength}`;
+  return material;
 }

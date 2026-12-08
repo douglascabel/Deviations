@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import { CameraControls, ContactShadows, Environment, Lightformer, PerformanceMonitor } from '@react-three/drei';
-import { Bloom, EffectComposer, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing';
+import { Bloom, EffectComposer, HueSaturation, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
 import * as THREE from 'three';
 import Board, { rowPosition, type Selection } from './scene/Board';
@@ -10,6 +10,7 @@ import Shell from './scene/Shell';
 import GlassWall from './scene/GlassWall';
 import SideWalls from './scene/SideWalls';
 import Lounges from './scene/Lounge';
+import Furnishings from './scene/Furnishings';
 import Exterior, { SUN_DIRECTION } from './scene/Exterior';
 import { BOARD_SIDE_OFFSET, BOARD_Y, FLOOR_Y, validateLayout } from './scene/layout';
 import { makeCameraColliders } from './scene/colliders';
@@ -131,25 +132,38 @@ function TerminalEnvironment() {
   );
 }
 
+/** Centre of the sun's shadow coverage: the hall and the near apron with its parked jets. */
+const SHADOW_CENTRE = new THREE.Vector3(0, FLOOR_Y, -40);
+/** Half-size of the shadow frustum (m). Rendered once (StaticShadows), so coverage is free per frame. */
+const SHADOW_EXTENT = 80;
+
 function Lighting() {
-  const sun = SUN_DIRECTION.clone().multiplyScalar(60);
+  const light = useRef<THREE.DirectionalLight>(null);
+  const target = useRef<THREE.Object3D>(null);
+  useEffect(() => {
+    if (light.current && target.current) light.current.target = target.current;
+  }, []);
+  const sun = SUN_DIRECTION.clone().multiplyScalar(160).add(SHADOW_CENTRE);
   return (
     <>
       <hemisphereLight args={['#EEF3F6', '#E6DDD3', 0.85]} />
+      <object3D ref={target} position={SHADOW_CENTRE} />
       <directionalLight
+        ref={light}
         position={[sun.x, sun.y, sun.z]}
         intensity={3.1}
         color="#FFF2DE"
         castShadow
         shadow-mapSize={COARSE_POINTER ? [2048, 2048] : [4096, 4096]}
-        shadow-camera-left={-26}
-        shadow-camera-right={26}
-        shadow-camera-top={26}
-        shadow-camera-bottom={-26}
-        shadow-camera-near={10}
-        shadow-camera-far={140}
-        shadow-bias={-0.0002}
-        shadow-normalBias={0.03}
+        shadow-camera-left={-SHADOW_EXTENT}
+        shadow-camera-right={SHADOW_EXTENT}
+        shadow-camera-top={SHADOW_EXTENT}
+        shadow-camera-bottom={-SHADOW_EXTENT}
+        shadow-camera-near={40}
+        shadow-camera-far={340}
+        shadow-bias={-0.0003}
+        shadow-normalBias={0.06}
+        shadow-radius={3}
       />
       {/* Soft fill on the board face from the hall. */}
       <spotLight
@@ -180,7 +194,9 @@ function PostProcessing({ quality }: { quality: 'high' | 'low' }) {
         intensity={quality === 'high' ? 0.42 : 0.3}
         radius={0.7}
       />
-      <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+      {/* AgX keeps whites and saturated reds natural; a small saturation lift restores the status tiles. */}
+      <ToneMapping mode={ToneMappingMode.AGX} />
+      <HueSaturation saturation={0.1} />
       <Vignette offset={0.32} darkness={0.42} />
       <SMAA />
     </EffectComposer>
@@ -219,6 +235,7 @@ export default function TWABoardHousing({ departures, arrivals, selection, onSel
       <GlassWall />
       <SideWalls />
       <Lounges />
+      <Furnishings />
       <Board departures={departures} arrivals={arrivals} selection={selection} onSelect={onSelect} />
       <ContactShadows
         position={[0, FLOOR_Y + 0.012, 1]}

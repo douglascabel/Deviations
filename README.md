@@ -78,6 +78,11 @@ ANTHROPIC_API_KEY=... npm run refresh-pool -- --dry-run
 - `Shell.tsx` builds the double-curved, winged vault as a parametric surface, with baked ambient occlusion, rounded concrete rims, a skylight seam and flared piers.
 - `GlassWall.tsx` builds the raked, faceted green-tinted curtain wall, whose top edge follows the shell, plus instanced mullions and transoms.
 - `SideWalls.tsx` closes both flanks of the hall. Each white sculpted wall rises to meet the shell and follows the rake of the glass. It has a cove at the floor joint, an upper balcony with a rounded parapet and red-carpeted deck, and an oval portal into a red-carpeted flight tube lit from its far end.
+- `Furnishings.tsx` adds the hall furnishings:
+  - a sculpted TWA-style information desk under the board (white lacquer, red counter, screens, brass lettering);
+  - pedestal benches with red cushions following the curve of the glass;
+  - planters by the corner piers;
+  - gate signs on the balcony parapets.
 - `Lounge.tsx` builds three sculpted lounge islands and lays the crimson carpet floor. Each island has:
   - a low white parapet, undercut at the base;
   - a carpeted well one 15 cm step above the floor, entered through an opening in the parapet and the cushion ring, so there's nothing to climb over;
@@ -89,7 +94,16 @@ ANTHROPIC_API_KEY=... npm run refresh-pool -- --dry-run
   - dihedral wings and both tailplanes, plus the fin;
   - four nacelles on pylons with fan faces and exhaust cones;
   - nose and main gear whose tyres sit exactly on the apron.
-- `Exterior.tsx` builds the gradient sky with sun glow, the apron with taxi markings, and the parked and taxiing jets with soft ground shadows.
+- `Exterior.tsx` builds the sky, the horizon and the jets:
+  - a sky with sun glow and shader-drawn cumulus that thin toward the horizon;
+  - a distant city skyline and tree line, each one instanced draw call, graded into haze by fog;
+  - the parked and taxiing jets.
+- `Ground.tsx` lays out the airfield surface in world coordinates:
+  - grass, the concrete apron slabs, and asphalt for the taxiway, its connectors and the runway;
+  - pads under the hangar and warehouse;
+  - painted markings: taxiway centre and edge lines, service-road lanes, the red equipment line, runway edge, centreline, aiming-point and touchdown-zone markings, and lead-in lines with stop bars computed from each parked jet's real nose-gear position.
+
+  Textures are procedural PBR sets with world-space macro variation (`addMacroVariation`), so large areas never visibly tile.
 - `Apron.tsx` runs a turnaround around each parked jet, laid out in the aircraft's own frame and checked for clearance against the airframe:
   - a baggage train that drives in, waits while bags ride up the belt loader, and leaves;
   - a catering truck whose box rises to the rear door;
@@ -101,7 +115,8 @@ ANTHROPIC_API_KEY=... npm run refresh-pool -- --dry-run
   - a cargo warehouse with docks, containers and a working forklift;
   - floodlight masts and the control tower.
 - `textures.ts` generates tileable procedural PBR maps (colour, normal, roughness) for concrete, carpet, upholstery and tarmac. There are no binary assets, and nothing is downloaded at runtime.
-- Rendering uses soft shadow maps and contact shadows, image-based lighting from code-generated light cards (no HDRI download), bloom, ACES Filmic tone mapping, SMAA and a vignette. `PerformanceMonitor` lowers resolution and bloom on slower GPUs.
+- Rendering uses soft shadow maps and contact shadows, image-based lighting from code-generated light cards (no HDRI download), bloom, AgX tone mapping with a slight saturation lift, SMAA and a vignette.
+- Sun shadows cover the hall and the near apron (±80 m, centred 40 m out), so parked jets and vehicles cast real shadows. The map is rendered once, so moving aircraft and vehicles don't cast into it; they keep soft contact shadows instead. `PerformanceMonitor` lowers resolution and bloom on slower GPUs.
 - Performance:
   - **Code splitting:** the 3D scene loads as a lazy chunk, so the page chrome paints first. The entry is ~62 kB gzipped.
   - **Shared textures:** each procedural texture set is generated once and shared (`textures.ts`).

@@ -86,10 +86,10 @@ ANTHROPIC_API_KEY=... npm run refresh-pool -- --dry-run
 - `Lounge.tsx` builds three sculpted lounge islands and lays the crimson carpet floor. Each island has:
   - a low white parapet, undercut at the base;
   - a carpeted well one 15 cm step above the floor, entered through an opening in the parapet and the cushion ring, so there's nothing to climb over;
-  - ten upholstered cushions, a tulip table with a globe lamp, a warm cove light under the seat fronts, and a warm downlight from the vault.
+  - ten upholstered cushions, a tulip table with a globe lamp, a warm cove light under the seat fronts, and a short-range warm light at each lamp. Two lounges sit under the board, so an overhead downlight would light its face.
 
   The parts are merged per material, one draw call each.
-- `Airliner.tsx` builds a complete four-engine, swept-wing jetliner of the early-1960s type:
+- `Airliner.tsx` builds a complete four-engine, swept-wing jetliner of the early-1960s type, in five fictional liveries (`classic`, `navy`, `sunset`, `teal`, `silver`) with matching tail and engine colours. Its flight-deck windscreen panes are computed from the nose radius, so they sit high on the nose and wrap over the front as on a real jet:
   - an upswept fuselage with a painted livery (cabin windows, windscreen, cheatline, doors, bare-metal belly; no airline marks);
   - dihedral wings and both tailplanes, plus the fin;
   - four nacelles on pylons with fan faces and exhaust cones;
@@ -104,6 +104,13 @@ ANTHROPIC_API_KEY=... npm run refresh-pool -- --dry-run
   - painted markings: taxiway centre and edge lines, service-road lanes, the red equipment line, runway edge, centreline, aiming-point and touchdown-zone markings, and lead-in lines with stop bars computed from each parked jet's real nose-gear position.
 
   Textures are procedural PBR sets with world-space macro variation (`addMacroVariation`), so large areas never visibly tile.
+- `Vehicles.tsx` builds the ground-support vehicles in detail, each authored to real proportions and merged per material (one draw call per material):
+  - an aircraft refueller with a glazed cab, a 3-axle chassis with twin tyres, an elliptical tank with JET A-1 markings, a catwalk and handrails, a ladder, a rear pumping cabinet and a UN 1863 plate;
+  - a baggage tractor and canvas-covered carts with bags inside;
+  - a belt loader with railings and rollers;
+  - a scissor-lift catering truck;
+  - a pushback tug and a ground power unit;
+  - hi-vis crew figures.
 - `Apron.tsx` runs a turnaround around each parked jet, laid out in the aircraft's own frame and checked for clearance against the airframe:
   - a baggage train that drives in, waits while bags ride up the belt loader, and leaves;
   - a catering truck whose box rises to the rear door;

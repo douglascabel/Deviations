@@ -2,7 +2,7 @@ import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { FLOOR_Y } from './layout';
-import Airliner, { AIRLINER_FOOTPRINT } from './Airliner';
+import Airliner, { AIRLINER_FOOTPRINT, type LiveryName } from './Airliner';
 import { Turnaround } from './Apron';
 import Facilities, { RUNWAY_Z } from './Facilities';
 import Ground, { STANDS } from './Ground';
@@ -115,12 +115,13 @@ interface AirlinerOnApronProps {
   /** Ground handling around a parked aircraft; offset staggers the turnarounds. */
   turnaround?: number;
   lights?: boolean;
+  livery?: LiveryName;
 }
 
-function ParkedAirliner({ position, rotation, turnaround, lights = false }: AirlinerOnApronProps) {
+function ParkedAirliner({ position, rotation, turnaround, lights = false, livery }: AirlinerOnApronProps) {
   return (
     <group position={position} rotation={[0, rotation, 0]}>
-      <Airliner lights={lights} />
+      <Airliner lights={lights} livery={livery} />
       {turnaround !== undefined ? <Turnaround offset={turnaround} /> : null}
       <mesh position={[0.5, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={1}>
         <planeGeometry args={[AIRLINER_FOOTPRINT.length * 1.05, AIRLINER_FOOTPRINT.span * 1.05]} />
@@ -140,7 +141,7 @@ function TaxiingAirliner() {
   });
   return (
     <group ref={group} position={[0, 0, 0]}>
-      <ParkedAirliner position={[0, APRON_Y, -150]} rotation={0} lights />
+      <ParkedAirliner position={[0, APRON_Y, -150]} rotation={0} lights livery="teal" />
     </group>
   );
 }
@@ -201,6 +202,8 @@ function Horizon() {
   );
 }
 
+const STAND_LIVERIES: LiveryName[] = ['navy', 'sunset'];
+
 export default function Exterior() {
   return (
     <group>
@@ -208,7 +211,13 @@ export default function Exterior() {
       <Ground y={APRON_Y} runwayZ={RUNWAY_Z} />
       <Horizon />
       {STANDS.map(([x, z, heading], index) => (
-        <ParkedAirliner key={index} position={[x, APRON_Y, z]} rotation={heading} turnaround={index * 47} />
+        <ParkedAirliner
+          key={index}
+          position={[x, APRON_Y, z]}
+          rotation={heading}
+          turnaround={index * 47}
+          livery={STAND_LIVERIES[index % STAND_LIVERIES.length]}
+        />
       ))}
       <TaxiingAirliner />
       <Facilities apronY={APRON_Y} />

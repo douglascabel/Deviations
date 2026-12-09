@@ -178,7 +178,7 @@ function RunwayTraffic({ apronY }: { apronY: number }) {
   });
   return (
     <group ref={plane}>
-      <Airliner lights />
+      <Airliner lights livery="silver" />
     </group>
   );
 }

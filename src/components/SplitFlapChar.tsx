@@ -201,13 +201,15 @@ attribute vec3 aFg;
 attribute vec2 aGlyph;
 varying vec3 vLeafBg;
 varying vec3 vLeafFg;
-varying vec2 vGlyphUv;`,
+varying vec2 vGlyphUv;
+varying vec2 vGlyphTile;`,
     )
     .replace(
       '#include <uv_vertex>',
       `#include <uv_vertex>
 vLeafBg = aBg;
 vLeafFg = aFg;
+vGlyphTile = aGlyph;
 vGlyphUv = vec2((aGlyph.x + uv.x) / ${ATLAS_COLUMNS.toFixed(1)}, 1.0 - (aGlyph.y + 1.0 - uv.y) / ${ATLAS_ROWS.toFixed(1)});`,
     );
   shader.fragmentShader = shader.fragmentShader
@@ -217,11 +219,19 @@ vGlyphUv = vec2((aGlyph.x + uv.x) / ${ATLAS_COLUMNS.toFixed(1)}, 1.0 - (aGlyph.y
 uniform sampler2D uAtlas;
 varying vec3 vLeafBg;
 varying vec3 vLeafFg;
-varying vec2 vGlyphUv;`,
+varying vec2 vGlyphUv;
+varying vec2 vGlyphTile;`,
     )
     .replace(
       'vec4 diffuseColor = vec4( diffuse, opacity );',
-      `float ink = smoothstep(0.32, 0.68, texture2D(uAtlas, vGlyphUv).a);
+      // Sample only inside this glyph's tile, so neighbouring glyphs never bleed in at a distance, and
+      // anti-alias the edge over about one screen pixel using the coverage's screen-space derivative.
+      `vec2 glyphCell = vec2(1.0 / ${ATLAS_COLUMNS.toFixed(1)}, 1.0 / ${ATLAS_ROWS.toFixed(1)});
+vec2 glyphMin = vec2(vGlyphTile.x * glyphCell.x, 1.0 - (vGlyphTile.y + 1.0) * glyphCell.y);
+vec2 glyphUv = clamp(vGlyphUv, glyphMin + glyphCell * 0.03, glyphMin + glyphCell * 0.97);
+float coverage = texture2D(uAtlas, glyphUv).a;
+float edge = clamp(fwidth(coverage) * 0.75, 0.02, 0.5);
+float ink = smoothstep(0.5 - edge, 0.5 + edge, coverage);
 vec4 diffuseColor = vec4(mix(vLeafBg, vLeafFg, ink), opacity);`,
     )
     .replace(
@@ -230,7 +240,7 @@ vec4 diffuseColor = vec4(mix(vLeafBg, vLeafFg, ink), opacity);`,
       'vec3 totalEmissiveRadiance = emissive + diffuseColor.rgb * 0.16;',
     );
 };
-leafMaterial.customProgramCacheKey = () => 'split-flap-leaf-v3';
+leafMaterial.customProgramCacheKey = () => 'split-flap-leaf-v4';
 
 const flapCoreMaterial = new THREE.MeshStandardMaterial({
   color: '#0D0E10',

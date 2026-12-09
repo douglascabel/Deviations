@@ -89,11 +89,10 @@ ANTHROPIC_API_KEY=... npm run refresh-pool -- --dry-run
   - ten upholstered cushions, a tulip table with a globe lamp, a warm cove light under the seat fronts, and a short-range warm light at each lamp. Two lounges sit under the board, so an overhead downlight would light its face.
 
   The parts are merged per material, one draw call each.
-- `Airliner.tsx` builds a complete four-engine, swept-wing jetliner of the early-1960s type, in five fictional liveries (`classic`, `navy`, `sunset`, `teal`, `silver`) with matching tail and engine colours. Its flight-deck windscreen panes are computed from the nose radius, so they sit high on the nose and wrap over the front as on a real jet:
-  - an upswept fuselage with a painted livery (cabin windows, windscreen, cheatline, doors, bare-metal belly; no airline marks);
-  - dihedral wings and both tailplanes, plus the fin;
-  - four nacelles on pylons with fan faces and exhaust cones;
-  - nose and main gear whose tyres sit exactly on the apron.
+- `Airliner.tsx` renders the jetliners from a 3D model, `public/models/airliner.glb` (540 kB):
+  - it's recentred, turned nose-to-−x and scaled to 46 m, with service points (doors, refuel point, nose gear) and light positions measured from its fuselage and wing cross-sections;
+  - five colourways (`classic`, `navy`, `sunset`, `teal`, `silver`) are made at runtime by recolouring the livery's saturated pixels, leaving the white body, windows and windscreen untouched;
+  - while the model loads, or if it fails to, the original hand-built procedural jet is shown instead.
 - `Exterior.tsx` builds the sky, the horizon and the jets:
   - a sky with sun glow and shader-drawn cumulus that thin toward the horizon;
   - a distant city skyline and tree line, each one instanced draw call, graded into haze by fog;
@@ -166,3 +165,13 @@ For GitHub Pages hosted at `https://<user>.github.io/<repository>/`, build with 
 ```sh
 VITE_BASE_PATH=/Deviations/ npm run build
 ```
+
+## Credits
+
+The airliner model is ["Airplane"](https://sketchfab.com/3d-models/airplane-c93fcd7042e3451bb82e03f6cda0ea81) by [gompirulo](https://sketchfab.com/gompirulo), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It has been modified:
+- the airline wordmarks and flag were removed from its colour texture, and the windows behind them restored;
+- its textures were resized to 1024 px and converted to WebP;
+- an unused UV set was removed;
+- it is recoloured at runtime.
+
+The site's Sources panel shows the same credit.

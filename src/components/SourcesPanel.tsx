@@ -150,6 +150,41 @@ export default function SourcesPanel({ onBoard, onOpenEntry, onClose }: SourcesP
             </li>
           ))}
         </ul>
+        <section aria-labelledby="credits-title" className="mt-8 border-t border-[#656b61]/20 pt-4">
+          <h3 id="credits-title" className="mb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#6f6a5d]">
+            Credits
+          </h3>
+          <p className="text-[11px] leading-relaxed text-[#4f554d]">
+            Airliner model:{' '}
+            <a
+              href="https://sketchfab.com/3d-models/airplane-c93fcd7042e3451bb82e03f6cda0ea81"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[#7e2936] underline decoration-[#9b2638]/30 underline-offset-2 hover:decoration-[#9b2638]"
+            >
+              “Airplane”
+            </a>{' '}
+            by{' '}
+            <a
+              href="https://sketchfab.com/gompirulo"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[#7e2936] underline decoration-[#9b2638]/30 underline-offset-2 hover:decoration-[#9b2638]"
+            >
+              gompirulo
+            </a>
+            , licensed under{' '}
+            <a
+              href="https://creativecommons.org/licenses/by/4.0/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[#7e2936] underline decoration-[#9b2638]/30 underline-offset-2 hover:decoration-[#9b2638]"
+            >
+              CC BY 4.0
+            </a>
+            . Modified: airline marks removed, textures compressed, recoloured.
+          </p>
+        </section>
       </div>
     </aside>
   );

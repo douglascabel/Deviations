@@ -1,5 +1,6 @@
-import { useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { Component, Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import { useGLTF } from '@react-three/drei';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as THREE from 'three';
 
@@ -384,10 +385,24 @@ function makeGearGeometry(): { rubber: THREE.BufferGeometry; metal: THREE.Buffer
  * (one flash every 1.2 s), red/green navigation lights on the wingtips, and white wingtip strobes
  * (a double flash every 1.4 s). Each aircraft gets its own materials so flashes are not in sync.
  */
-function AircraftLights() {
-  const tipX = WING.rootX + WING.span * Math.tan(WING.sweep) + WING.tipChord * 0.5;
-  const tipY = CENTRELINE + WING.y + WING.span * Math.tan(WING.dihedral);
-  const tipZ = WING.rootZ + WING.span + 0.15;
+interface LightPoints {
+  tip: [number, number, number];
+  top: [number, number, number];
+  bottom: [number, number, number];
+}
+
+const PROCEDURAL_LIGHTS: LightPoints = {
+  tip: [
+    WING.rootX + WING.span * Math.tan(WING.sweep) + WING.tipChord * 0.5,
+    CENTRELINE + WING.y + WING.span * Math.tan(WING.dihedral),
+    WING.rootZ + WING.span + 0.15,
+  ],
+  top: [2, CENTRELINE + RADIUS + 0.12, 0],
+  bottom: [-4, CENTRELINE - RADIUS - 0.12, 0],
+};
+
+function AircraftLights({ points = PROCEDURAL_LIGHTS }: { points?: LightPoints }) {
+  const [tipX, tipY, tipZ] = points.tip;
   const phase = useRef(Math.random() * 10);
   const lamp = useMemo(() => new THREE.SphereGeometry(0.22, 10, 8), []);
   const materials = useMemo(
@@ -410,8 +425,8 @@ function AircraftLights() {
   return (
     <group>
       <group ref={beacons}>
-        <mesh geometry={lamp} material={materials.beacon} position={[2, CENTRELINE + RADIUS + 0.12, 0]} />
-        <mesh geometry={lamp} material={materials.beacon} position={[-4, CENTRELINE - RADIUS - 0.12, 0]} />
+        <mesh geometry={lamp} material={materials.beacon} position={points.top} />
+        <mesh geometry={lamp} material={materials.beacon} position={points.bottom} />
       </group>
       <mesh geometry={lamp} material={materials.green} position={[tipX, tipY, tipZ]} />
       <mesh geometry={lamp} material={materials.red} position={[tipX, tipY, -tipZ]} />
@@ -425,7 +440,8 @@ function AircraftLights() {
 
 type AirlinerProps = JSX.IntrinsicElements['group'] & { lights?: boolean; livery?: LiveryName };
 
-export default function Airliner({ lights = false, livery = 'classic', ...props }: AirlinerProps) {
+/** The original hand-built jet: used while the 3D model loads, and if it ever fails to load. */
+function ProceduralAirliner({ lights = false, livery = 'classic', ...props }: AirlinerProps) {
   const parts = resources();
   const paint = liveryMaterials(livery);
   // Moving aircraft must not cast into the shadow map, which is rendered once and would freeze them.
@@ -488,15 +504,183 @@ export default function Airliner({ lights = false, livery = 'classic', ...props 
   );
 }
 
-export const AIRLINER_FOOTPRINT = { length: LENGTH, span: 2 * (WING.rootZ + WING.span) };
+/* ------------------------------------------------------------------ 3D model airliner ---- */
+
+/*
+ * "Airplane" by gompirulo (https://sketchfab.com/gompirulo), CC BY 4.0
+ * (https://creativecommons.org/licenses/by/4.0/), from
+ * https://sketchfab.com/3d-models/airplane-c93fcd7042e3451bb82e03f6cda0ea81.
+ * Modified: airline wordmarks and flag removed from its colour texture, textures resized to
+ * 1024 px WebP, unused UV set removed; recoloured at runtime into several colourways.
+ *
+ * In its own frame the model's nose points to -z and its wings run along x. It is recentred,
+ * turned 90 degrees about y (nose to -x) and scaled to a 46 m length, with the tyres on y = 0.
+ * Service points and light positions below were measured from its geometry in that frame.
+ */
+const MODEL_URL = `${import.meta.env.BASE_URL}models/airliner.glb`;
+const MODEL_SCALE = 54.6;
+const MODEL_OFFSET: [number, number, number] = [0.00043, -4.54024, -2.56492];
+
+const MODEL_LIGHTS: LightPoints = {
+  tip: [4.6, 3.6, 28.7],
+  top: [-2, 6.5, 0],
+  bottom: [-4, 1.55, 0],
+};
+
+/** Colourways applied to the model's swoosh: hue rotation (degrees) and saturation factor. */
+const COLOURWAYS: Record<LiveryName, { hue: number; saturation: number }> = {
+  classic: { hue: 0, saturation: 1 },
+  navy: { hue: 18, saturation: 0.85 },
+  sunset: { hue: 170, saturation: 1 },
+  teal: { hue: -42, saturation: 1 },
+  silver: { hue: 0, saturation: 0 },
+};
+
+function rgbToHsl(r: number, g: number, b: number): [number, number, number] {
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  if (max === min) return [0, 0, l];
+  const d = max - min;
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  const h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h / 6, s, l];
+}
+
+function hslToRgb(h: number, s: number, l: number): [number, number, number] {
+  if (s === 0) return [l, l, l];
+  const hue = (p: number, q: number, t: number) => {
+    const u = (t + 1) % 1;
+    if (u < 1 / 6) return p + (q - p) * 6 * u;
+    if (u < 1 / 2) return q;
+    if (u < 2 / 3) return p + (q - p) * (2 / 3 - u) * 6;
+    return p;
+  };
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+  const p = 2 * l - q;
+  return [hue(p, q, h + 1 / 3), hue(p, q, h), hue(p, q, h - 1 / 3)];
+}
+
+/** A copy of the colour texture with its saturated (livery) pixels recoloured; greys untouched. */
+function recolour(source: THREE.Texture, hueDegrees: number, saturation: number): THREE.Texture {
+  const image = source.image as CanvasImageSource & { width: number; height: number };
+  const canvas = document.createElement('canvas');
+  canvas.width = image.width;
+  canvas.height = image.height;
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  if (!context) return source;
+  context.drawImage(image, 0, 0);
+  const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+  const data = pixels.data;
+  const shift = hueDegrees / 360;
+  for (let i = 0; i < data.length; i += 4) {
+    const [h, s, l] = rgbToHsl(data[i] / 255, data[i + 1] / 255, data[i + 2] / 255);
+    if (s < 0.18) continue;
+    const [r, g, b] = hslToRgb((h + shift + 1) % 1, s * saturation, saturation === 0 ? l * 0.95 + 0.04 : l);
+    data[i] = r * 255;
+    data[i + 1] = g * 255;
+    data[i + 2] = b * 255;
+  }
+  context.putImageData(pixels, 0, 0);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.flipY = source.flipY;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = source.wrapS;
+  texture.wrapT = source.wrapT;
+  texture.anisotropy = 8;
+  return texture;
+}
+
+const modelMaterials = new Map<LiveryName, THREE.Material>();
+function modelMaterial(base: THREE.MeshStandardMaterial, livery: LiveryName): THREE.Material {
+  let material = modelMaterials.get(livery);
+  if (!material) {
+    const { hue, saturation } = COLOURWAYS[livery];
+    const variant = base.clone();
+    if (base.map && (hue !== 0 || saturation !== 1)) variant.map = recolour(base.map, hue, saturation);
+    variant.envMapIntensity = 1.1;
+    if (livery === 'silver') {
+      variant.metalness = 0.55;
+      variant.roughness = 0.35;
+    }
+    material = variant;
+    modelMaterials.set(livery, material);
+  }
+  return material;
+}
+
+function ModelAirliner({ lights = false, livery = 'classic', ...props }: AirlinerProps) {
+  const { scene } = useGLTF(MODEL_URL);
+  const instance = useMemo(() => {
+    const copy = scene.clone(true);
+    copy.traverse((object) => {
+      const mesh = object as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      mesh.material = modelMaterial(mesh.material as THREE.MeshStandardMaterial, livery);
+      // Moving aircraft must not cast into the once-rendered shadow map.
+      mesh.castShadow = !lights;
+      mesh.receiveShadow = true;
+    });
+    return copy;
+  }, [scene, livery, lights]);
+  // The sun's shadow map is rendered once (StaticShadows); the model arrives later, so ask for one
+  // more shadow render now that a static jet exists.
+  const gl = useThree((state) => state.gl);
+  useEffect(() => {
+    if (!lights) gl.shadowMap.needsUpdate = true;
+  }, [gl, instance, lights]);
+  return (
+    <group {...props}>
+      <group rotation={[0, Math.PI / 2, 0]} scale={MODEL_SCALE}>
+        <primitive object={instance} position={MODEL_OFFSET} />
+      </group>
+      {lights ? <AircraftLights points={MODEL_LIGHTS} /> : null}
+    </group>
+  );
+}
+
+/** Falls back to the hand-built jet if the model cannot be loaded. */
+class ModelBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(error: unknown) {
+    console.warn('Airliner model unavailable; using the procedural jet.', error);
+  }
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
+
+/** A jetliner: the 3D model, with the procedural jet shown while it loads or if it fails. */
+export default function Airliner(props: AirlinerProps) {
+  const fallback = <ProceduralAirliner {...props} />;
+  return (
+    <ModelBoundary fallback={fallback}>
+      <Suspense fallback={fallback}>
+        <ModelAirliner {...props} />
+      </Suspense>
+    </ModelBoundary>
+  );
+}
+
+useGLTF.preload(MODEL_URL);
+
+/** Footprint of the model airliner (for contact shadows). */
+export const AIRLINER_FOOTPRINT = { length: 46, span: 57.8 };
 
 /**
- * Service points in the aircraft's local frame (nose toward -x, right wing toward +z, ground y = 0),
- * used to park ground vehicles exactly where they work without touching the airframe.
+ * Service points in the aircraft's local frame (nose toward -x, wings along z, ground y = 0),
+ * measured from the model's fuselage and wing cross-sections, so ground vehicles meet the
+ * airframe where they work without touching it.
  */
 export const SERVICE_POINTS = {
-  noseGearX: NOSE_X + 4.6,
-  forwardCargoDoor: { x: NOSE_X + 10, y: 2.2, z: 1.6 },
-  rearServiceDoor: { x: NOSE_X + 38, y: 3.1, z: 1.5 },
-  refuelPoint: { x: 4.5, y: CENTRELINE + WING.y + 14 * Math.tan(WING.dihedral) - 0.25, z: 15.5 },
+  noseGearX: -17.3,
+  // Forward cargo door: the skin at sill height (2.2 m) is 1.62 m from the centreline.
+  forwardCargoDoor: { x: -13, y: 2.2, z: 1.75 },
+  // Aft service door, ahead of where the tail sweeps up; skin at 3.4 m height is 1.87 m out.
+  rearServiceDoor: { x: 12.5, y: 3.5, z: 1.95 },
+  // Under the wing at 15.5 m span (chord -0.9..3.5 m, underside about 3.3 m).
+  refuelPoint: { x: 1.5, y: 3.25, z: 15.5 },
 };

@@ -1,6 +1,6 @@
-# Deviations
+# Terminal Promises
 
-Deviations is an interactive 3D digital art installation inspired by Eero Saarinen's TWA Flight Center and its Solari split-flap board. Its two boards track the world's governance commitments as if they were flights:
+Terminal Promises is an interactive 3D digital art installation inspired by Eero Saarinen's TWA Flight Center and its Solari split-flap board. Its two boards track the world's governance commitments as if they were flights:
 
 - **DEPARTURES**: newly agreed global commitments, with ambitious horizons and no immediate enforcement.
 - **ARRIVALS**: older commitments whose target dates have slipped, been re-baselined or entered review.

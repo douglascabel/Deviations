@@ -16,6 +16,7 @@ import {
 } from './data/governanceService';
 import { muteSound, unmuteSound } from './utils/soundEngine';
 import SourcesPanel from './components/SourcesPanel';
+import TitleCard from './components/TitleCard';
 
 /**
  * A row turns over every 10 to 15 seconds. Flips are planned up to 14.5 s apart, leaving half a
@@ -132,14 +133,7 @@ export default function App() {
   return (
     <main className="relative isolate flex h-full min-h-[560px] flex-col overflow-hidden bg-[#dfe6e8]">
       <header className="absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-4 px-4 pt-5 sm:px-10 sm:pt-8">
-        <div>
-          <a href="#" className="pointer-events-auto text-[11px] font-semibold uppercase tracking-[0.3em] text-[#2f3733] no-underline">
-            Deviations
-          </a>
-          <p className="mt-1 hidden text-[10px] uppercase tracking-[0.22em] text-[#4f5852] sm:block">
-            A departure board for the future
-          </p>
-        </div>
+        <TitleCard />
         <div className="flex items-center gap-3 sm:gap-4">
           <span className="hidden items-center gap-2 text-[10px] uppercase tracking-[0.2em] text-[#4f5852] sm:flex">
             <span className="h-1.5 w-1.5 rounded-full bg-[#709776] shadow-[0_0_10px_#709776]" />

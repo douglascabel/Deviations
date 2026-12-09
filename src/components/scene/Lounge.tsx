@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useMemo } from 'react';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { makeCarpet, makeCarpetMaterial, makeConcrete, makeUpholstery } from './textures';
@@ -7,7 +7,7 @@ import { FLOOR_Y, LOUNGES, SHELL_FRONT_Z, SHELL_HALF_WIDTH, wallZ } from './layo
 /*
  * Each lounge is a sculpted island after the TWA sunken lounges: a low white parapet, undercut at
  * the base so it reads as cantilevered while still bearing on the floor, around a carpeted well
- * with a ring of upholstered cushions and a tulip table.
+ * with a ring of upholstered cushions and a tulip table lit by its own globe lamp.
  *
  * Access: the parapet and the cushion ring both open on the same side (+z, toward the hall). One
  * 15 cm step - a carpeted landing flush with the well floor - leads straight in, so there is
@@ -154,11 +154,6 @@ interface LoungeIslandProps {
 
 function LoungeIsland({ x, z, rotation, radius, materials }: LoungeIslandProps) {
   const geometries = useMemo(() => makeIslandGeometry(radius), [radius]);
-  const light = useRef<THREE.SpotLight>(null);
-  const target = useRef<THREE.Object3D>(null);
-  useLayoutEffect(() => {
-    if (light.current && target.current) light.current.target = target.current;
-  }, []);
 
   return (
     <group position={[x, FLOOR_Y, z]} rotation={[0, rotation, 0]}>
@@ -174,18 +169,11 @@ function LoungeIsland({ x, z, rotation, radius, materials }: LoungeIslandProps) 
       <mesh material={materials.lamp} position={[0, TABLE_TOP + 0.17, 0]}>
         <sphereGeometry args={[0.1, 24, 16]} />
       </mesh>
-      {/* Warm downlight from the vault, without shadows to keep it cheap. */}
-      <object3D ref={target} position={[0, WELL_FLOOR, 0]} />
-      <spotLight
-        ref={light}
-        position={[0, 10.5, 0.6]}
-        angle={0.3}
-        penumbra={0.85}
-        intensity={70}
-        distance={16}
-        decay={1.5}
-        color="#FFD7A6"
-      />
+      {/*
+        Warm light from the globe lamp itself. A short range keeps it inside the lounge: an overhead
+        downlight here sat just in front of the board (two lounges are under it) and lit its face.
+      */}
+      <pointLight position={[0, TABLE_TOP + 0.2, 0]} intensity={4.5} distance={4.5} decay={1.6} color="#FFCF94" />
     </group>
   );
 }

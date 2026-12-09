@@ -55,7 +55,23 @@ function makeFuselageGeometry(): THREE.BufferGeometry {
  * After rotation, elevation e above the side on the +z side sits at u = 1 - e / 2pi, and on the
  * -z side at u = 0.5 + e / 2pi; the crown is u = 0.75 and the belly u = 0.25.
  */
-function makeLiveryTexture(): THREE.CanvasTexture {
+/** Fictional paint schemes (no airline marks), so the jets on the field are not all alike. */
+export const LIVERIES = {
+  classic: { crown: '#F4F4F0', belly: '#C3C7CA', stripe: '#B3202E', pin: '#B3202E', tail: '#B3202E', engine: '#B9BDBF', bellyTo: -0.05, metal: false, swoosh: false },
+  navy: { crown: '#F3F3EF', belly: '#1F2E4D', stripe: '#C8A24A', pin: '#C8A24A', tail: '#1F2E4D', engine: '#1F2E4D', bellyTo: -0.12, metal: false, swoosh: false },
+  sunset: { crown: '#F5F4EF', belly: '#E9E7E1', stripe: '#E5672A', pin: '#C2272D', tail: '#E5672A', engine: '#F5F4EF', bellyTo: -0.6, metal: false, swoosh: true },
+  teal: { crown: '#F2F3F1', belly: '#B9C0C2', stripe: '#13777A', pin: '#13777A', tail: '#13777A', engine: '#E9ECEB', bellyTo: -0.2, metal: false, swoosh: false },
+  silver: { crown: '#D7DADC', belly: '#C3C7CA', stripe: '#1E4F9C', pin: '#1E4F9C', tail: '#1E4F9C', engine: '#C9CDD0', bellyTo: -0.2, metal: true, swoosh: false },
+} as const;
+export type LiveryName = keyof typeof LIVERIES;
+
+/**
+ * Livery painted in lathe UV space: u runs around the fuselage, v from nose (0) to tail (1).
+ * After rotation, elevation e (radians above the side line) on the +z side sits at
+ * u = 1 - e / 2pi, and on the -z side at u = 0.5 + e / 2pi; the crown is u = 0.75 (e = pi/2).
+ */
+function makeLiveryTexture(name: LiveryName): THREE.CanvasTexture {
+  const scheme = LIVERIES[name];
   const width = 1024;
   const height = 2048;
   const canvas = document.createElement('canvas');
@@ -64,51 +80,87 @@ function makeLiveryTexture(): THREE.CanvasTexture {
   const context = canvas.getContext('2d');
   if (!context) throw new Error('Unable to paint the airliner livery.');
   const yFor = (l: number) => (1 - l / LENGTH) * height;
-  const both = (e0: number, e1: number, draw: (x0: number, x1: number) => void) => {
-    // +z side
-    draw((1 - e1 / (Math.PI * 2)) * width, (1 - e0 / (Math.PI * 2)) * width);
-    // -z side
-    draw((0.5 + e0 / (Math.PI * 2)) * width, (0.5 + e1 / (Math.PI * 2)) * width);
+  const xFor = (side: 1 | -1, e: number) => (side > 0 ? 1 - e / (Math.PI * 2) : 0.5 + e / (Math.PI * 2)) * width;
+  const band = (e0: number, e1: number, l0: number, l1: number, color: string) => {
+    context.fillStyle = color;
+    for (const side of [1, -1] as const) {
+      const [a, b] = [xFor(side, e0), xFor(side, e1)];
+      context.fillRect(Math.min(a, b), yFor(l1), Math.abs(b - a), yFor(l0) - yFor(l1));
+    }
+  };
+  /** A polygon given in (l, e) fuselage coordinates, drawn on both sides. */
+  const poly = (points: [number, number][], color: string | CanvasGradient) => {
+    context.fillStyle = color;
+    for (const side of [1, -1] as const) {
+      context.beginPath();
+      points.forEach(([l, e], index) => (index === 0 ? context.moveTo(xFor(side, e), yFor(l)) : context.lineTo(xFor(side, e), yFor(l))));
+      context.closePath();
+      context.fill();
+    }
   };
 
-  // Bare-metal belly, white crown.
-  context.fillStyle = '#C3C7CA';
+  // Crown over the top, belly colour below `bellyTo`.
+  context.fillStyle = scheme.belly;
   context.fillRect(0, 0, width, height);
-  context.fillStyle = '#F4F4F0';
-  context.fillRect(0.5 * width - 0.02 * width, 0, 0.52 * width, height);
-  both(-0.05, 0.2, (x0, x1) => {
-    context.fillStyle = '#F4F4F0';
-    context.fillRect(x0, 0, x1 - x0, height);
-  });
-  // Red cheatline and pinstripe, from just behind the nose cone to the tail.
-  both(-0.06, 0.09, (x0, x1) => {
-    context.fillStyle = '#B3202E';
-    context.fillRect(x0, yFor(43), x1 - x0, yFor(2.2) - yFor(43));
-  });
-  both(0.34, 0.37, (x0, x1) => {
-    context.fillStyle = '#B3202E';
-    context.fillRect(x0, yFor(40), x1 - x0, yFor(6) - yFor(40));
-  });
+  band(scheme.bellyTo, Math.PI / 2 + 0.001, 0, LENGTH, scheme.crown);
+  if (scheme.metal) {
+    // Polished panels: faint longitudinal streaks.
+    for (let i = 0; i < 260; i += 1) {
+      context.fillStyle = `rgba(255, 255, 255, ${0.04 + Math.random() * 0.05})`;
+      context.fillRect(Math.random() * width, 0, 1 + Math.random() * 2, height);
+    }
+  }
+  if (scheme.swoosh) {
+    // A cheatline that sweeps up toward the tail.
+    poly([[3, -0.18], [20, -0.16], [36, 0.12], [44, 0.85], [44, 1.45], [37, 0.75], [20, 0.2], [3, 0.12]], scheme.stripe);
+    poly([[4, 0.05], [20, 0.08], [37, 0.6], [42, 1.2], [42, 1.3], [36, 0.68], [20, 0.12], [4, 0.09]], scheme.pin);
+  } else {
+    band(-0.06, 0.09, 2.2, 43, scheme.stripe);
+    band(0.34, 0.37, 6, 40, scheme.pin);
+  }
+
   // Cabin windows.
   context.fillStyle = '#1B2127';
   for (let l = 8.6; l < 36.5; l += 0.54) {
-    both(0.15, 0.29, (x0, x1) => {
-      const y = yFor(l);
+    for (const side of [1, -1] as const) {
+      const [a, b] = [xFor(side, 0.15), xFor(side, 0.29)];
       context.beginPath();
-      context.roundRect(x0, y - 4, x1 - x0, 7, 3);
+      context.roundRect(Math.min(a, b), yFor(l) - 4, Math.abs(b - a), 7, 3);
       context.fill();
-    });
+    }
   }
-  // Cockpit side windows and windscreen.
-  for (const [l0, l1] of [[3.2, 3.9], [4.0, 4.7], [4.8, 5.4]]) {
-    both(0.3, 0.62, (x0, x1) => context.fillRect(x0, yFor(l1), x1 - x0, yFor(l0) - yFor(l1)));
-  }
-  context.fillRect(0.72 * width, yFor(3.3), 0.06 * width, yFor(2.4) - yFor(3.3));
+
+  // Flight-deck windscreen. Real windscreens sit at a near-constant height above the fuselage
+  // centreline (here 0.8 to 1.25 m), so as the nose narrows toward the front the band climbs in
+  // elevation and the front panes meet at the top centreline near the tip. Each pane is sampled
+  // from the actual nose radius, three per side, separated by pillars.
+  const elevation = (l: number, h: number) => Math.asin(Math.min(1, h / fuselageRadius(l)));
+  const pane = (l0: number, l1: number, h0: number, h1: number, cap = Math.PI / 2 - 0.035): [number, number][] => {
+    const top: [number, number][] = [];
+    const bottom: [number, number][] = [];
+    for (let i = 0; i <= 12; i += 1) {
+      const l = l1 + ((l0 - l1) * i) / 12;
+      bottom.push([l, elevation(l, h0)]);
+      top.push([l, Math.min(cap, elevation(l, h1))]);
+    }
+    return [...bottom, ...top.reverse()];
+  };
+  poly(pane(1.55, 5.95, 0.72, 1.33, Math.PI / 2 + 0.01), '#1B1F23'); // frame
+  const glassTone = '#05080B';
+  poly(pane(4.75, 5.8, 0.8, 1.24), glassTone);
+  poly(pane(3.45, 4.6, 0.8, 1.25), glassTone);
+  poly(pane(1.75, 3.3, 0.8, 1.26), glassTone);
+  // A faint sky reflection along the upper glass.
+  poly(pane(1.9, 5.7, 1.12, 1.2), 'rgba(190, 210, 225, 0.1)');
+
   // Door outlines.
   context.strokeStyle = 'rgba(40, 45, 50, 0.55)';
   context.lineWidth = 2;
   for (const l of [6.6, 39.2]) {
-    both(-0.15, 0.5, (x0, x1) => context.strokeRect(x0, yFor(l + 0.9), x1 - x0, yFor(l) - yFor(l + 0.9)));
+    for (const side of [1, -1] as const) {
+      const [a, b] = [xFor(side, -0.15), xFor(side, 0.5)];
+      context.strokeRect(Math.min(a, b), yFor(l + 0.9), Math.abs(b - a), yFor(l) - yFor(l + 0.9));
+    }
   }
 
   const texture = new THREE.CanvasTexture(canvas);
@@ -201,7 +253,35 @@ interface AirlinerResources {
   nacelle: THREE.BufferGeometry;
   gear: { rubber: THREE.BufferGeometry; metal: THREE.BufferGeometry };
   engines: ReturnType<typeof makeEngineGeometry>;
-  materials: Record<'paint' | 'metal' | 'engine' | 'fan' | 'exhaust' | 'rubber' | 'gear' | 'red', THREE.Material>;
+  materials: Record<'metal' | 'fan' | 'exhaust' | 'rubber' | 'gear', THREE.Material>;
+}
+
+/** Livery-specific materials (fuselage paint, tail, engine cowlings), built once per scheme. */
+const liveryCache = new Map<LiveryName, { paint: THREE.Material; tail: THREE.Material; engine: THREE.Material }>();
+function liveryMaterials(name: LiveryName) {
+  let entry = liveryCache.get(name);
+  if (!entry) {
+    const scheme = LIVERIES[name];
+    entry = {
+      paint: new THREE.MeshPhysicalMaterial({
+        map: makeLiveryTexture(name),
+        roughness: scheme.metal ? 0.22 : 0.32,
+        metalness: scheme.metal ? 0.65 : 0.15,
+        clearcoat: 0.6,
+        clearcoatRoughness: 0.2,
+      }),
+      tail: new THREE.MeshPhysicalMaterial({ color: scheme.tail, roughness: 0.35, clearcoat: 0.6 }),
+      engine: new THREE.MeshPhysicalMaterial({
+        color: scheme.engine,
+        metalness: scheme.metal ? 0.8 : 0.35,
+        roughness: 0.3,
+        clearcoat: 0.4,
+        side: THREE.DoubleSide,
+      }),
+    };
+    liveryCache.set(name, entry);
+  }
+  return entry;
 }
 
 let shared: AirlinerResources | null = null;
@@ -218,20 +298,11 @@ function resources(): AirlinerResources {
     gear: makeGearGeometry(),
     engines: makeEngineGeometry(),
     materials: {
-      paint: new THREE.MeshPhysicalMaterial({
-        map: makeLiveryTexture(),
-        roughness: 0.32,
-        metalness: 0.15,
-        clearcoat: 0.6,
-        clearcoatRoughness: 0.2,
-      }),
       metal: new THREE.MeshStandardMaterial({ color: '#C8CCCE', metalness: 0.85, roughness: 0.32 }),
-      engine: new THREE.MeshStandardMaterial({ color: '#B9BDBF', metalness: 0.8, roughness: 0.28, side: THREE.DoubleSide }),
       fan: new THREE.MeshStandardMaterial({ color: '#202428', metalness: 0.6, roughness: 0.4 }),
       exhaust: new THREE.MeshStandardMaterial({ color: '#4A4440', metalness: 0.7, roughness: 0.5 }),
       rubber: new THREE.MeshStandardMaterial({ color: '#151515', roughness: 0.9 }),
       gear: new THREE.MeshStandardMaterial({ color: '#8E9396', metalness: 0.7, roughness: 0.35 }),
-      red: new THREE.MeshPhysicalMaterial({ color: '#B3202E', roughness: 0.35, clearcoat: 0.6 }),
     },
   };
   return shared;
@@ -352,10 +423,11 @@ function AircraftLights() {
   );
 }
 
-type AirlinerProps = JSX.IntrinsicElements['group'] & { lights?: boolean };
+type AirlinerProps = JSX.IntrinsicElements['group'] & { lights?: boolean; livery?: LiveryName };
 
-export default function Airliner({ lights = false, ...props }: AirlinerProps) {
+export default function Airliner({ lights = false, livery = 'classic', ...props }: AirlinerProps) {
   const parts = resources();
+  const paint = liveryMaterials(livery);
   // Moving aircraft must not cast into the shadow map, which is rendered once and would freeze them.
   const cast = !lights;
   const { materials } = parts;
@@ -364,7 +436,7 @@ export default function Airliner({ lights = false, ...props }: AirlinerProps) {
   return (
     <group {...props}>
       <group position={[0, CENTRELINE, 0]}>
-        <mesh geometry={parts.fuselage} material={materials.paint} castShadow={cast} receiveShadow />
+        <mesh geometry={parts.fuselage} material={paint.paint} castShadow={cast} receiveShadow />
 
         {parts.wings.map((geometry, index) => {
           const side = index === 0 ? 1 : -1;
@@ -399,10 +471,10 @@ export default function Airliner({ lights = false, ...props }: AirlinerProps) {
             />
           );
         })}
-        <mesh geometry={parts.fin} material={materials.red} position={[NOSE_X + finLength, upsweep(finLength) + 1.0, 0]} castShadow={cast} />
+        <mesh geometry={parts.fin} material={paint.tail} position={[NOSE_X + finLength, upsweep(finLength) + 1.0, 0]} castShadow={cast} />
 
         {/* Four engines on swept pylons, merged per material. */}
-        <mesh geometry={parts.engines.nacelles} material={materials.engine} castShadow={cast} />
+        <mesh geometry={parts.engines.nacelles} material={paint.engine} castShadow={cast} />
         <mesh geometry={parts.engines.fans} material={materials.fan} />
         <mesh geometry={parts.engines.exhausts} material={materials.exhaust} />
         <mesh geometry={parts.engines.pylons} material={materials.metal} />

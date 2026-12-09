@@ -1,8 +1,8 @@
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { SERVICE_POINTS } from './Airliner';
+import { BeltLoader, Cart, CateringBase, CateringBox, FuelTruck, PowerUnit, Pushback, Scissor, Tug, makeCrewGeometry } from './Vehicles';
 
 /*
  * Ground handling around a parked aircraft, in the aircraft's local frame (nose toward -x, right
@@ -17,38 +17,15 @@ import { SERVICE_POINTS } from './Airliner';
  *  - the fuel truck stands under the wing with its hose connected;
  *  - ground crew move about the belt loader, and every vehicle has a flashing amber beacon.
  *
- * Each vehicle body is built from boxes merged into one geometry per material, so a vehicle costs
- * two or three draw calls. One useFrame drives the whole turnaround. Only parked vehicles cast into
- * the sun's shadow map (it is rendered once); moving ones keep soft contact shadows.
+ * Vehicles come from Vehicles.tsx (detailed models merged per material). One useFrame drives the
+ * whole turnaround. Only parked vehicles cast into the sun's shadow map (it is rendered once);
+ * moving ones keep soft contact shadows.
  */
 
 const TURN = 96;
 
-type Box = [w: number, h: number, d: number, x: number, y: number, z: number, rotZ?: number];
-
-function boxes(list: Box[]): THREE.BufferGeometry {
-  const merged = mergeGeometries(
-    list.map(([w, h, d, x, y, z, rotZ = 0]) => new THREE.BoxGeometry(w, h, d).rotateZ(rotZ).translate(x, y, z)),
-  );
-  if (!merged) throw new Error('Unable to merge vehicle geometry.');
-  return merged;
-}
-
-function wheels(positions: [number, number][], radius: number, track: number): THREE.BufferGeometry {
-  const list: THREE.BufferGeometry[] = [];
-  for (const [x, z] of positions) {
-    for (const side of [-1, 1]) {
-      list.push(new THREE.CylinderGeometry(radius, radius, 0.28, 12).rotateX(Math.PI / 2).translate(x, radius, z + (side * track) / 2));
-    }
-  }
-  const merged = mergeGeometries(list);
-  if (!merged) throw new Error('Unable to merge wheels.');
-  return merged;
-}
-
 /** Shared geometry and materials for every turnaround in the scene. */
 function makeKit() {
-  const paint = (color: string, roughness = 0.5) => new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.2 });
   const amber = [0, 1, 2].map(() => new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.2, 0.1), toneMapped: false }));
   const blob = (() => {
     const canvas = document.createElement('canvas');
@@ -67,69 +44,13 @@ function makeKit() {
 
   return {
     materials: {
-      yellow: paint('#E2B11E'),
-      white: paint('#E6E6E1', 0.45),
-      grey: paint('#7A8084', 0.6),
-      canvas: paint('#55626E', 0.85),
-      dark: paint('#1C1E20', 0.8),
-      rubber: paint('#141414', 0.95),
-      hose: paint('#202020', 0.7),
-      tank: new THREE.MeshStandardMaterial({ color: '#D9DBD8', roughness: 0.3, metalness: 0.6 }),
-      bag: paint('#3B4A5E', 0.8),
-      vest: new THREE.MeshStandardMaterial({ color: '#F2C21B', roughness: 0.7, emissive: '#3A2C00' }),
+      bag: new THREE.MeshStandardMaterial({ color: '#3B4A5E', roughness: 0.8 }),
+      hose: new THREE.MeshStandardMaterial({ color: '#202020', roughness: 0.6 }),
       amber,
       blob,
     },
-    // Baggage tug: forward is +x.
-    tug: boxes([
-      [2.4, 0.9, 1.4, 0, 0.75, 0],
-      [0.5, 0.9, 1.3, -0.7, 1.55, 0],
-      [0.08, 1.2, 0.08, 0.9, 1.6, 0.6],
-      [0.08, 1.2, 0.08, 0.9, 1.6, -0.6],
-      [1.9, 0.06, 1.4, 0.1, 2.2, 0],
-    ]),
-    tugWheels: wheels([[0.8, 0], [-0.8, 0]], 0.32, 1.3),
-    // Baggage cart: a low bed with a canvas-covered load.
-    cartBed: boxes([
-      [2.8, 0.25, 1.4, 0, 0.55, 0],
-      [0.9, 0.08, 0.08, 1.85, 0.45, 0],
-    ]),
-    cartLoad: boxes([[2.5, 1.15, 1.3, 0, 1.25, 0]]),
-    cartWheels: wheels([[1, 0], [-1, 0]], 0.25, 1.2),
-    // Belt loader: forward (+x) end is the top of the belt.
-    loaderBody: boxes([
-      [6, 0.7, 1.7, -2.5, 0.75, 0],
-      [1.4, 1.5, 1.6, -5.0, 1.65, 0],
-    ]),
-    loaderBelt: boxes([[8.2, 0.22, 0.95, 0, 0, 0]]),
-    loaderWheels: wheels([[-0.5, 0], [-4.5, 0]], 0.38, 1.6),
-    // Catering truck: cab at -x, lifting box at +x.
-    cateringCab: boxes([
-      [2.2, 2.3, 2.3, -3.8, 1.55, 0],
-      [7.6, 0.5, 2.3, -0.6, 0.65, 0],
-    ]),
-    cateringBox: boxes([
-      [5.2, 2.6, 2.4, 0, 1.3, 0],
-      [0.8, 0.12, 2.0, 2.9, 0.1, 0],
-    ]),
-    cateringWheels: wheels([[-3.6, 0], [1.6, 0]], 0.5, 2.1),
-    // Fuel truck: cab at +x, tank behind.
-    fuelCab: boxes([
-      [2.3, 2.4, 2.4, 3.6, 1.6, 0],
-      [9.0, 0.5, 2.3, 0, 0.7, 0],
-    ]),
-    fuelTank: new THREE.CylinderGeometry(1.15, 1.15, 6.4, 20).rotateZ(Math.PI / 2).translate(-1.0, 2.15, 0),
-    fuelWheels: wheels([[3.4, 0], [-1.6, 0], [-3.0, 0]], 0.55, 2.1),
-    // Pushback tug with tow bar, and a ground power unit.
-    pushback: boxes([
-      [5.2, 1.3, 2.8, 0, 0.85, 0],
-      [1.4, 0.9, 2.0, -1.4, 1.95, 0],
-      [8.8, 0.18, 0.18, 7.0, 0.55, 0],
-    ]),
-    gpu: boxes([[2.2, 1.4, 1.3, 0, 0.9, 0]]),
     beacon: new THREE.CylinderGeometry(0.14, 0.14, 0.2, 10),
     bag: new THREE.BoxGeometry(0.7, 0.35, 0.5),
-    person: new THREE.CapsuleGeometry(0.24, 1.15, 4, 8).translate(0, 0.83, 0),
     blob: new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0.03, 0),
   };
 }
@@ -214,7 +135,9 @@ export function Turnaround({ offset = 0 }: { offset?: number }) {
   const carts = useRef<(THREE.Group | null)[]>([]);
   const bags = useRef<THREE.InstancedMesh>(null);
   const cateringBox = useRef<THREE.Group>(null);
-  const crew = useRef<THREE.InstancedMesh>(null);
+  const scissor = useRef<THREE.Group>(null);
+  const crew = useRef<(THREE.InstancedMesh | null)[]>([]);
+  const crewGeometry = useMemo(makeCrewGeometry, []);
   const helper = useMemo(() => new THREE.Object3D(), []);
 
   const door = SERVICE_POINTS.forwardCargoDoor;
@@ -228,8 +151,9 @@ export function Turnaround({ offset = 0 }: { offset?: number }) {
   const fuel = SERVICE_POINTS.refuelPoint;
   const hose = useMemo(() => {
     const curve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(9.2, 1.3, 15.5),
-      new THREE.Vector3(7.4, 0.15, 15.5),
+      new THREE.Vector3(8.82, 1.15, 16.1), // outlet at the foot of the refueller's rear cabinet
+      new THREE.Vector3(8.2, 0.2, 15.9),
+      new THREE.Vector3(7.0, 0.15, 15.5),
       new THREE.Vector3(5.4, 0.9, 15.5),
       new THREE.Vector3(fuel.x, fuel.y, fuel.z),
     ]);
@@ -277,19 +201,18 @@ export function Turnaround({ offset = 0 }: { offset?: number }) {
       const phase = ((t % TURN) + TURN) % TURN / TURN;
       const lift = THREE.MathUtils.smoothstep(phase, 0.1, 0.25) - THREE.MathUtils.smoothstep(phase, 0.65, 0.8);
       cateringBox.current.position.y = 1.1 + lift * (rear.y - 1.15);
+      if (scissor.current) scissor.current.scale.y = Math.max(0.05, cateringBox.current.position.y - 1.05);
     }
 
     // Crew pace about their work.
-    if (crew.current) {
-      crewSpots.forEach((spot, index) => {
-        const sway = Math.sin(t * spot.speed + index * 1.7);
-        helper.position.set(spot.x + sway * spot.range, 0, spot.z + Math.cos(t * spot.speed * 0.7 + index) * spot.range * 0.4);
-        helper.rotation.set(0, sway > 0 ? 0 : Math.PI, 0);
-        helper.updateMatrix();
-        crew.current!.setMatrixAt(index, helper.matrix);
-      });
-      crew.current.instanceMatrix.needsUpdate = true;
-    }
+    crewSpots.forEach((spot, index) => {
+      const sway = Math.sin(t * spot.speed + index * 1.7);
+      helper.position.set(spot.x + sway * spot.range, 0, spot.z + Math.cos(t * spot.speed * 0.7 + index) * spot.range * 0.4);
+      helper.rotation.set(0, Math.cos(t * spot.speed + index * 1.7) > 0 ? 0 : Math.PI, 0);
+      helper.updateMatrix();
+      for (const mesh of crew.current) mesh?.setMatrixAt(index, helper.matrix);
+    });
+    for (const mesh of crew.current) if (mesh) mesh.instanceMatrix.needsUpdate = true;
 
     // Amber beacons rotate: approximate with staggered flashes.
     m.amber.forEach((material, index) => {
@@ -302,65 +225,66 @@ export function Turnaround({ offset = 0 }: { offset?: number }) {
     <group>
       {/* Baggage train. */}
       <group ref={tug}>
-        <mesh geometry={parts.tug} material={m.yellow} />
-        <mesh geometry={parts.tugWheels} material={m.rubber} />
-        <Beacon y={2.35} index={0} />
+        <Tug />
+        <Beacon y={2.2} x={-0.4} index={0} />
         <Blob length={2.4} width={1.4} />
       </group>
       {Array.from({ length: CARTS }, (_, index) => (
         <group key={index} ref={(node) => (carts.current[index] = node)}>
-          <mesh geometry={parts.cartBed} material={m.grey} />
-          <mesh geometry={parts.cartLoad} material={m.canvas} />
-          <mesh geometry={parts.cartWheels} material={m.rubber} />
+          <Cart />
           <Blob length={2.8} width={1.4} />
         </group>
       ))}
 
       {/* Belt loader at the forward cargo door, belt rising toward the fuselage. */}
       <group position={[door.x, 0, beltCentre.z]} rotation={[0, Math.PI / 2, 0]}>
-        <group position={[0, 0, 0]}>
-          <mesh geometry={parts.loaderBody} material={m.white} position={[2.6, 0, 0]} castShadow />
-          <mesh geometry={parts.loaderWheels} material={m.rubber} position={[2.6, 0, 0]} />
-          <Beacon y={2.55} x={0.2} index={1} />
-          <Blob length={7} width={1.8} />
-        </group>
-        <mesh geometry={parts.loaderBelt} material={m.dark} position={[0, beltCentre.y, 0]} rotation={[0, 0, beltAngle]} />
+        <BeltLoader beltY={beltCentre.y} beltAngle={beltAngle} />
+        <Beacon y={2.45} x={-2.3} index={1} />
+        <Blob length={7} width={1.8} />
       </group>
       <instancedMesh ref={bags} args={[parts.bag, m.bag, 6]} frustumCulled={false} />
 
-      {/* Catering truck at the rear service door, box rising to the door sill. */}
+      {/* Catering truck at the rear service door: scissor lift raises the box to the door sill. */}
       <group position={[rear.x, 0, rear.z + 4.7]} rotation={[0, Math.PI / 2, 0]}>
-        <mesh geometry={parts.cateringCab} material={m.white} castShadow />
-        <mesh geometry={parts.cateringWheels} material={m.rubber} />
-        <group ref={cateringBox} position={[1.7, 1.1, 0]}>
-          <mesh geometry={parts.cateringBox} material={m.white} />
+        <CateringBase />
+        <group ref={scissor} position={[1.7, 1.05, 0]}>
+          <Scissor height={1} />
         </group>
-        <Beacon y={2.85} x={-3.8} index={2} />
+        <group ref={cateringBox} position={[1.7, 1.1, 0]}>
+          <CateringBox />
+        </group>
+        <Beacon y={3.12} x={-3.8} index={2} />
         <Blob length={8} width={2.3} />
       </group>
 
-      {/* Fuel truck behind the right wing's trailing edge, clear of the engines and the baggage route. */}
+      {/* Refueller behind the right wing's trailing edge, clear of the engines and the baggage route. */}
       <group position={[13.4, 0, 15.5]}>
-        <mesh geometry={parts.fuelCab} material={m.white} castShadow />
-        <mesh geometry={parts.fuelTank} material={m.tank} castShadow />
-        <mesh geometry={parts.fuelWheels} material={m.rubber} />
-        <Beacon y={2.95} x={3.6} index={0} />
-        <Blob length={9} width={2.3} />
+        <FuelTruck />
+        <Beacon y={3.17} x={3.7} index={0} />
+        <Blob length={9.4} width={2.5} />
       </group>
       <mesh geometry={hose} material={m.hose} />
 
       {/* Pushback tug hitched to the nose gear, and a ground power unit. */}
       <group position={[SERVICE_POINTS.noseGearX - 11.6, 0, 0]}>
-        <mesh geometry={parts.pushback} material={m.yellow} castShadow />
-        <Beacon y={2.5} x={-1.4} index={1} />
+        <Pushback />
+        <Beacon y={2.32} x={-1.4} index={1} />
         <Blob length={5.2} width={2.8} />
       </group>
       <group position={[SERVICE_POINTS.noseGearX - 1.5, 0, -4.2]}>
-        <mesh geometry={parts.gpu} material={m.grey} castShadow />
+        <PowerUnit />
         <Blob length={2.2} width={1.3} />
       </group>
 
-      <instancedMesh ref={crew} args={[parts.person, m.vest, crewSpots.length]} frustumCulled={false} />
+      {/* Ground crew in hi-vis: one instanced mesh per material, sharing matrices. */}
+      {crewGeometry.parts.map(({ geometry, material }, index) => (
+        <instancedMesh
+          key={index}
+          ref={(node) => (crew.current[index] = node)}
+          args={[geometry, material, crewSpots.length]}
+          frustumCulled={false}
+        />
+      ))}
     </group>
   );
 }

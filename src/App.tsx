@@ -183,10 +183,6 @@ export default function App() {
             />
           </Suspense>
         </div>
-        <p className="pointer-events-none absolute bottom-7 left-4 z-10 hidden max-w-56 text-[10px] leading-relaxed tracking-[0.12em] text-[#4a504a] sm:left-6 sm:block">
-          SATIRE. ENTRIES PARODY REAL<br />
-          INITIATIVES; SOURCES ARE OFFICIAL.
-        </p>
         {compact ? (
           <div
             role="group"

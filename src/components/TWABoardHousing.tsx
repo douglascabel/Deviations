@@ -185,16 +185,22 @@ function Lighting() {
  * comes from the sun's shadow maps, contact shadows and the occlusion baked into the vault.
  */
 function PostProcessing({ quality }: { quality: 'high' | 'low' }) {
-  return (
-    <EffectComposer multisampling={0} enableNormalPass={false}>
-      <Bloom
-        mipmapBlur
-        luminanceThreshold={0.92}
-        luminanceSmoothing={0.2}
-        intensity={quality === 'high' ? 0.42 : 0.3}
-        radius={0.7}
-      />
+  // Desktop: 4x MSAA on the scene render (clean geometry edges: flap cells, mullions, wings).
+  // Phones and the low tier: no MSAA but SMAA, which is much cheaper.
+  const msaa = quality === 'high' && !COARSE_POINTER;
+  const bloomIntensity = quality === 'high' ? 0.42 : 0.3;
+  // The composer needs concrete effect children (no fragments), hence two explicit variants.
+  return msaa ? (
+    <EffectComposer multisampling={4} enableNormalPass={false}>
+      <Bloom mipmapBlur luminanceThreshold={0.92} luminanceSmoothing={0.2} intensity={bloomIntensity} radius={0.7} />
       {/* AgX keeps whites and saturated reds natural; a small saturation lift restores the status tiles. */}
+      <ToneMapping mode={ToneMappingMode.AGX} />
+      <HueSaturation saturation={0.1} />
+      <Vignette offset={0.32} darkness={0.42} />
+    </EffectComposer>
+  ) : (
+    <EffectComposer multisampling={0} enableNormalPass={false}>
+      <Bloom mipmapBlur luminanceThreshold={0.92} luminanceSmoothing={0.2} intensity={bloomIntensity} radius={0.7} />
       <ToneMapping mode={ToneMappingMode.AGX} />
       <HueSaturation saturation={0.1} />
       <Vignette offset={0.32} darkness={0.42} />
@@ -206,7 +212,8 @@ function PostProcessing({ quality }: { quality: 'high' | 'low' }) {
 export default function TWABoardHousing({ departures, arrivals, selection, onSelect, focus }: TWABoardHousingProps) {
   const [quality, setQuality] = useState<'high' | 'low'>('high');
   const maxDpr = COARSE_POINTER ? 1.5 : 2;
-  const [dpr, setDpr] = useState(COARSE_POINTER ? 1.25 : 1.5);
+  // Start desktops at their native pixel ratio (up to 2x) for crisp flap text; PerformanceMonitor lowers it if needed.
+  const [dpr, setDpr] = useState(() => (COARSE_POINTER ? 1.25 : Math.min(maxDpr, Math.max(1.5, window.devicePixelRatio))));
 
   return (
     <Canvas

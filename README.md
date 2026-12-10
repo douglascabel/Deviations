@@ -163,7 +163,7 @@ All three platforms use the same static build:
 For GitHub Pages hosted at `https://<user>.github.io/<repository>/`, build with the repository path as `VITE_BASE_PATH`:
 
 ```sh
-VITE_BASE_PATH=/Deviations/ npm run build
+VITE_BASE_PATH=/<repository>/ npm run build
 ```
 
 ## Credits

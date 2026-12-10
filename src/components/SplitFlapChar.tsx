@@ -134,12 +134,12 @@ function makeAtlas(): THREE.CanvasTexture {
   texture.anisotropy = 8;
 
   // Redraw with the bundled typeface once it has loaded, so every platform shows the same letters.
-  const face = new FontFace('DeviationsFlap', `url(${flapFontUrl})`, { weight: '600' });
+  const face = new FontFace('TerminalPromisesFlap', `url(${flapFontUrl})`, { weight: '600' });
   face
     .load()
     .then((loaded) => {
       document.fonts.add(loaded);
-      drawAtlas(canvas, `"DeviationsFlap", ${ATLAS_FALLBACK}`);
+      drawAtlas(canvas, `"TerminalPromisesFlap", ${ATLAS_FALLBACK}`);
       texture.needsUpdate = true;
     })
     .catch((error: unknown) => console.warn('Split-flap font failed to load; using a system font.', error));

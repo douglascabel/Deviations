@@ -5,7 +5,7 @@ function normalizeBasePath(value?: string): string {
   const path = value?.trim();
   if (!path || path === '/') return '/';
   if (path.includes('://') || path.startsWith('.')) {
-    throw new Error('VITE_BASE_PATH must be a root-relative path, such as /Deviations/.');
+    throw new Error('VITE_BASE_PATH must be a root-relative path, such as /terminal-promises/.');
   }
   return `/${path.replace(/^\/+|\/+$/g, '')}/`;
 }

@@ -1,4 +1,4 @@
-// Weekly content refresh for the Deviations board.
+// Weekly content refresh for the Terminal Promises board.
 //
 // 1. Research: Claude searches official sites (UN, UNFCCC, WTO, OECD, BIS, ...) for real governance
 //    developments from the past few weeks: new commitments (departures) and slipped, missed or
@@ -53,7 +53,7 @@ function assertAnswered(message, step) {
   if (message.stop_reason === 'max_tokens') throw new Error(`${step} ran out of output tokens.`);
 }
 
-const STYLE = `You write entries for "Deviations", a satirical split-flap airport board about international governance.
+const STYLE = `You write entries for "Terminal Promises", a satirical split-flap airport board about international governance.
 DEPARTURES are newly agreed or freshly announced global commitments: ambitious horizons, zero immediate enforcement.
 ARRIVALS are older commitments whose milestones have slipped, been re-baselined, or entered endless review.
 Tone: deadpan, dry and bureaucratic, like an airport announcement written by a weary treaty secretariat. The joke is
@@ -194,7 +194,7 @@ async function resolves(url) {
   try {
     const response = await fetch(url, {
       redirect: 'follow',
-      headers: { 'user-agent': 'Mozilla/5.0 (Deviations content check)' },
+      headers: { 'user-agent': 'Mozilla/5.0 (Terminal Promises content check)' },
       signal: AbortSignal.timeout(20_000),
     });
     // Some official sites refuse automated clients; that does not mean the page is gone.

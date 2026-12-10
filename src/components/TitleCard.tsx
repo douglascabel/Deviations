@@ -64,24 +64,24 @@ export default function TitleCard() {
           else if (type === 'mouse') setOpen(true); // hover already opened it; a click keeps it open
           else setOpen(!wasOpen); // touch or pen: toggle
         }}
-        className="group text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#596058]"
+        className="group text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white/80"
       >
-        <span className="block text-[11px] font-semibold uppercase tracking-[0.3em] text-[#2f3733]">
+        <span className="block text-[11px] font-semibold uppercase tracking-[0.3em] text-white [text-shadow:0_1px_6px_rgba(0,0,0,0.55)]">
           Terminal Promises
           <span
             aria-hidden="true"
-            className={`ml-2 inline-block text-[#9b2638] transition-transform duration-300 ${open ? 'translate-y-0.5 rotate-90' : 'group-hover:translate-x-0.5'}`}
+            className={`ml-2 inline-block text-[#ff8a97] transition-transform duration-300 ${open ? 'translate-y-0.5 rotate-90' : 'group-hover:translate-x-0.5'}`}
           >
             ›
           </span>
         </span>
-        <span className="mt-1 hidden text-[10px] uppercase tracking-[0.22em] text-[#4f5852] sm:block">
+        <span className="mt-1 hidden text-[10px] uppercase tracking-[0.22em] text-white/80 [text-shadow:0_1px_6px_rgba(0,0,0,0.55)] sm:block">
           A departure board for the future
         </span>
         {/* Underline that draws itself while the card is open. */}
         <span
           aria-hidden="true"
-          className={`mt-2 block h-px origin-left bg-[#9b2638] transition-transform duration-500 ease-out ${open ? 'scale-x-100' : 'scale-x-0'}`}
+          className={`mt-2 block h-px origin-left bg-[#ff8a97] transition-transform duration-500 ease-out ${open ? 'scale-x-100' : 'scale-x-0'}`}
         />
       </button>
 
@@ -98,13 +98,13 @@ export default function TitleCard() {
         </p>
         <p className="font-serif text-[15px] leading-relaxed">
           In this interactive 3D installation, the terminal’s iconic split-flap departure board returns not to announce
-          flights to Paris or Rome, but to broadcast the real-time status of our collective global commitments. With a
-          relentless, rhythmic clatter, lofty pledges are quietly delayed, urgent targets are rerouted, and grand ambitions
-          are cancelled.
+          flights to Paris or Rome, but to broadcast the real-time status of our collective global commitments.
+          Relentlessly, our public promises are quietly delayed, urgent targets are rerouted, and grand ambitions are
+          cancelled.
         </p>
         <p className="mt-3 font-serif text-[15px] leading-relaxed">
-          Terminal Promises turns the screen into an endless layover. The work invites viewers to wander the
-          retro-futuristic concourse and watch the future get pushed to another gate.
+          Terminal Promises turns the screen into an endless layover. This work invites visitors to see our near future
+          getting pushed to a later date.
         </p>
       </div>
     </div>

@@ -51,6 +51,18 @@ export const OFFICIAL_DOMAINS = [
   'worldbank.org',
   'imf.org',
   'g20.org',
+  'ohchr.org',
+  'ilo.org',
+  'fao.org',
+  'unwater.org',
+  'irena.org',
+  'isa.org.jm',
+  'basel.int',
+  'coe.int',
+  'itu.int',
+  'ctbto.org',
+  'unoda.org',
+  'unoosa.org',
   // Archived pages of retired official sites (e.g. the COP26 presidency site).
   'webarchive.nationalarchives.gov.uk',
 ];
@@ -130,6 +142,19 @@ export function validatePool(pool) {
       if (map.has(key)) problems.push(`${item.id}: duplicate ${field} (also on ${map.get(key)})`);
       else map.set(key, item.id);
     }
+  }
+  // The Sources panel lists one link per page: a page must keep one label, and a label one page.
+  const labelOf = new Map();
+  const urlOf = new Map();
+  for (const item of pool) {
+    const url = item.sourceUrl;
+    const label = normalise(item.sourceLabel);
+    if (labelOf.has(url) && labelOf.get(url).label !== label) {
+      problems.push(`${item.id}: ${url} is labelled "${item.sourceLabel}" here and differently on ${labelOf.get(url).id}`);
+    } else if (!labelOf.has(url)) labelOf.set(url, { label, id: item.id });
+    if (urlOf.has(label) && urlOf.get(label).url !== url) {
+      problems.push(`${item.id}: source label "${item.sourceLabel}" points to another page on ${urlOf.get(label).id}`);
+    } else if (!urlOf.has(label)) urlOf.set(label, { url, id: item.id });
   }
   for (const board of BOARDS) {
     const count = pool.filter((item) => item.board === board).length;

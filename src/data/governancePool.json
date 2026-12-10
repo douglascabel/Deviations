@@ -68,23 +68,6 @@
     "sourceUrl": "https://www.bis.org/committees/bcbs/overview"
   },
   {
-    "id": "bcbs-pillar3-climate",
-    "board": "departures",
-    "code": "BCBS",
-    "initiative": "PILLAR 3 CLIMATE",
-    "title": "Basel Pillar 3 Climate Disclosure Templates",
-    "body": "Basel Committee on Banking Supervision",
-    "target": "2035",
-    "statuses": [
-      "CONVENING",
-      "DRAFTING",
-      "PLEDGED"
-    ],
-    "dossier": "Optional disclosure templates for climate-related risk will be consulted on, revised in light of the consultation, and then consulted on again.",
-    "sourceLabel": "BIS - Basel Committee on Banking Supervision",
-    "sourceUrl": "https://www.bis.org/committees/bcbs/overview"
-  },
-  {
     "id": "ncqg-successor",
     "board": "departures",
     "code": "NCQG",
@@ -98,8 +81,8 @@
       "CONVENING"
     ],
     "dossier": "A scoping note will outline the process for outlining a goal to follow the goal that followed the previous goal. Quantification is under consideration.",
-    "sourceLabel": "UNFCCC - Climate Finance",
-    "sourceUrl": "https://unfccc.int/"
+    "sourceLabel": "UNFCCC - New Collective Quantified Goal",
+    "sourceUrl": "https://unfccc.int/NCQG"
   },
   {
     "id": "cop31-loss-damage-fund",
@@ -116,7 +99,7 @@
     ],
     "dossier": "A dialogue will be convened to discuss how a future dialogue on replenishment might be structured. Contributions are welcomed in principle.",
     "sourceLabel": "UNFCCC - Loss and Damage",
-    "sourceUrl": "https://unfccc.int/"
+    "sourceUrl": "https://unfccc.int/topics/adaptation-and-resilience/workstreams/loss-and-damage"
   },
   {
     "id": "bbnj-high-seas-mpas",
@@ -428,23 +411,6 @@
     "sourceUrl": "https://www.wto.org/english/tratop_e/agric_e/agric_e.htm"
   },
   {
-    "id": "wto-dispute-reform",
-    "board": "departures",
-    "code": "WTO",
-    "initiative": "DISPUTE REFORM",
-    "title": "WTO Dispute Settlement Reform Informal Process",
-    "body": "World Trade Organization, Dispute Settlement Body",
-    "target": "2030",
-    "statuses": [
-      "DRAFTING",
-      "CONVENING",
-      "PLEDGED"
-    ],
-    "dossier": "An informal process will consider formal proposals for reform of the formal process. A facilitator will be appointed to facilitate the appointment.",
-    "sourceLabel": "WTO - Dispute Settlement",
-    "sourceUrl": "https://www.wto.org/english/tratop_e/dispu_e/dispu_e.htm"
-  },
-  {
     "id": "aichi-targets",
     "board": "arrivals",
     "code": "CBD",
@@ -552,7 +518,7 @@
     "dossier": "Developed countries pledged an annual sum by 2020. The sum was reached in a year that was not 2020 and was counted according to a method.",
     "slipped": "Originally 2020. Reached 2022. Superseded by NCQG. Accounting under review.",
     "sourceLabel": "UNFCCC - Climate Finance",
-    "sourceUrl": "https://unfccc.int/"
+    "sourceUrl": "https://unfccc.int/topics/climate-finance"
   },
   {
     "id": "wto-appellate-body",
@@ -587,7 +553,7 @@
     ],
     "dossier": "The Task Force completed its work and disbanded. Its recommendations were absorbed into a standard that is itself being adopted.",
     "slipped": "Originally 2025. Task Force wound up 2023. Absorbed by ISSB. Adoption pending.",
-    "sourceLabel": "FSB - TCFD",
+    "sourceLabel": "FSB - TCFD (disbanded; service continues via ISSB)",
     "sourceUrl": "https://www.fsb-tcfd.org/"
   },
   {
@@ -733,7 +699,7 @@
     "dossier": "The mechanism was established to address the matter. It was reviewed, found to be a mechanism, and referred for a further review.",
     "slipped": "Originally 2020. Reviewed 2019. Reviewed 2024. Fund operationalised, mechanism retained.",
     "sourceLabel": "UNFCCC - Loss and Damage",
-    "sourceUrl": "https://unfccc.int/"
+    "sourceUrl": "https://unfccc.int/topics/adaptation-and-resilience/workstreams/loss-and-damage"
   },
   {
     "id": "imo-ghg-measures",
@@ -770,25 +736,6 @@
     "slipped": "Originally 2023. Baseline revised twice. Supply of eligible units under review.",
     "sourceLabel": "ICAO - CORSIA",
     "sourceUrl": "https://www.icao.int/CORSIA"
-  },
-  {
-    "id": "wto-agri-domestic",
-    "board": "arrivals",
-    "code": "MC12",
-    "initiative": "AGRI DOMESTIC",
-    "title": "WTO Domestic Support Reduction Commitment",
-    "body": "World Trade Organization, Committee on Agriculture",
-    "target": "2017",
-    "statuses": [
-      "POSTPONED",
-      "DELAYED",
-      "UNDER REVIEW",
-      "MISSED"
-    ],
-    "dossier": "Members agreed to reduce trade-distorting support at a ministerial. The next ministerial agreed to resume discussion at the following ministerial.",
-    "slipped": "Originally 2017. Carried to MC12, MC13, MC14. Review scheduled at MC15.",
-    "sourceLabel": "WTO - Agriculture",
-    "sourceUrl": "https://www.wto.org/english/tratop_e/agric_e/agric_e.htm"
   },
   {
     "id": "wto-fish-entry",
@@ -896,7 +843,7 @@
     "dossier": "Parties urged developed countries to at least double adaptation finance. The urging is on record and has been noted by subsequent decisions.",
     "slipped": "Originally 2025. Baseline year clarified. Progress report follows the report.",
     "sourceLabel": "UNFCCC - Climate Finance",
-    "sourceUrl": "https://unfccc.int/topics/global-stocktake"
+    "sourceUrl": "https://unfccc.int/topics/climate-finance"
   },
   {
     "id": "unsc-reform-text",
@@ -915,5 +862,351 @@
     "slipped": "Originally 2005. Rolled over each session. Rollover decision adopted by rollover.",
     "sourceLabel": "UN - Summit of the Future",
     "sourceUrl": "https://www.un.org/en/summit-of-the-future"
+  },
+  {
+    "id": "g20-common-framework",
+    "board": "arrivals",
+    "code": "G20",
+    "initiative": "COMMON FRAMEWORK",
+    "title": "G20 Common Framework for Debt Treatments",
+    "body": "G20 and Paris Club creditors, with the IMF and World Bank",
+    "target": "2021",
+    "statuses": [
+      "DELAYED",
+      "UNDER REVIEW",
+      "POSTPONED"
+    ],
+    "dossier": "Launched in 2020 to give low-income countries swift debt relief. Swiftness is being measured in years. Four restructurings have completed; the remainder are in creditor committee.",
+    "slipped": "Launched 2020 for swift relief. Four cases completed by 2025. Others in committee.",
+    "sourceLabel": "World Bank - Debt",
+    "sourceUrl": "https://www.worldbank.org/en/topic/debt"
+  },
+  {
+    "id": "imf-sdr-rechanneling",
+    "board": "departures",
+    "code": "IMF",
+    "initiative": "SDR RECHANNEL",
+    "title": "IMF USD 100bn SDR Rechannelling Pledge",
+    "body": "International Monetary Fund, Poverty Reduction and Growth Trust and Resilience and Sustainability Trust",
+    "target": "2027",
+    "statuses": [
+      "PLEDGED",
+      "CONVENING",
+      "DRAFTING"
+    ],
+    "dossier": "Wealthy members pledged to recycle Special Drawing Rights to vulnerable countries. The reserve assets are being rerouted through trusts, at a pace consistent with reserve assets.",
+    "sourceLabel": "IMF - Special Drawing Rights",
+    "sourceUrl": "https://www.imf.org/en/Topics/special-drawing-right"
+  },
+  {
+    "id": "imf-quota-realignment",
+    "board": "departures",
+    "code": "IMF",
+    "initiative": "QUOTA REALIGN",
+    "title": "IMF Quota Review Voting Share Realignment",
+    "body": "International Monetary Fund, 16th and 17th General Reviews of Quotas",
+    "target": "2030",
+    "statuses": [
+      "DRAFTING",
+      "CONVENING",
+      "RATIFYING"
+    ],
+    "dossier": "Quotas were increased without changing anyone’s share. A formula to realign shares will now be developed, to guide a realignment that will follow the formula.",
+    "sourceLabel": "IMF - Quotas",
+    "sourceUrl": "https://www.imf.org/en/About/Factsheets/Sheets/2022/IMF-Quotas"
+  },
+  {
+    "id": "un-tax-convention",
+    "board": "departures",
+    "code": "UN",
+    "initiative": "TAX CONVENTION",
+    "title": "UN Framework Convention on International Tax Cooperation",
+    "body": "Intergovernmental Negotiating Committee, United Nations General Assembly",
+    "target": "2027",
+    "statuses": [
+      "DRAFTING",
+      "CONVENING",
+      "PLEDGED"
+    ],
+    "dossier": "Members are negotiating a framework convention, with early protocols, on where profits are taxed. Delegations agree that tax should be paid somewhere, and convene to agree where.",
+    "sourceLabel": "UN DESA - Financing for Sustainable Development",
+    "sourceUrl": "https://financing.desa.un.org/"
+  },
+  {
+    "id": "ffd4-oda-target",
+    "board": "arrivals",
+    "code": "FFD4",
+    "initiative": "SEVILLA 0.7 ODA",
+    "title": "Sevilla Commitment and the 0.7% ODA Target",
+    "body": "Fourth International Conference on Financing for Development, Sevilla",
+    "target": "1975",
+    "statuses": [
+      "MISSED",
+      "RE-BASELINED",
+      "UNDER REVIEW"
+    ],
+    "dossier": "Donors first set aid at 0.7% of national income for the mid-1970s. The target has since been reaffirmed at every conference convened to reaffirm it, most recently in Sevilla.",
+    "slipped": "Set 1970 for 1975. Reaffirmed in Monterrey, Addis Ababa and Sevilla.",
+    "sourceLabel": "UN DESA - Financing for Sustainable Development",
+    "sourceUrl": "https://financing.desa.un.org/"
+  },
+  {
+    "id": "world-bank-ida-evolution",
+    "board": "departures",
+    "code": "WBG",
+    "initiative": "IDA REPLENISH",
+    "title": "World Bank Evolution Roadmap and IDA Replenishment",
+    "body": "World Bank Group, International Development Association",
+    "target": "2030",
+    "statuses": [
+      "PLEDGED",
+      "CONVENING",
+      "SIGNED"
+    ],
+    "dossier": "Billions will be turned into trillions by leveraging the billions, subject to the trillions being mobilised from a private sector that has been invited to attend.",
+    "sourceLabel": "World Bank - International Development Association",
+    "sourceUrl": "https://ida.worldbank.org/en/home"
+  },
+  {
+    "id": "business-human-rights-treaty",
+    "board": "departures",
+    "code": "OHCHR",
+    "initiative": "BUSINESS TREATY",
+    "title": "UN Legally Binding Instrument on Business and Human Rights",
+    "body": "Open-ended Intergovernmental Working Group on Transnational Corporations, UN Human Rights Council",
+    "target": "2030",
+    "statuses": [
+      "DRAFTING",
+      "CONVENING",
+      "PLEDGED"
+    ],
+    "dossier": "Mandated in 2014 to make companies legally accountable. The draft has been revised, updated and further revised over a dozen sessions. Binding effect is scheduled for a later draft.",
+    "sourceLabel": "OHCHR - Working Group on Business and Human Rights",
+    "sourceUrl": "https://www.ohchr.org/en/hr-bodies/hrc/wg-trans-corp/igwg-on-tnc"
+  },
+  {
+    "id": "ilo-living-wage",
+    "board": "departures",
+    "code": "ILO",
+    "initiative": "LIVING WAGE",
+    "title": "ILO Living Wage Programme for Global Supply Chains",
+    "body": "International Labour Organization, Global Coalition for Social Justice",
+    "target": "2030",
+    "statuses": [
+      "PLEDGED",
+      "CONVENING",
+      "DRAFTING"
+    ],
+    "dossier": "Employers, workers and governments will engage in voluntary tripartite dialogue on wages sufficient to live on. Living is expected to continue in the meantime.",
+    "sourceLabel": "ILO",
+    "sourceUrl": "https://www.ilo.org/"
+  },
+  {
+    "id": "ilo-just-transition",
+    "board": "arrivals",
+    "code": "ILO",
+    "initiative": "JUST TRANSITION",
+    "title": "ILO Just Transition Guidelines and Fundamental Conventions",
+    "body": "International Labour Organization",
+    "target": "2030",
+    "statuses": [
+      "UNDER REVIEW",
+      "DELAYED",
+      "RE-BASELINED"
+    ],
+    "dossier": "The guidelines are universally praised and cited in every climate text. The fundamental conventions behind them are unevenly ratified, which has also been universally noted.",
+    "slipped": "Guidelines adopted 2015. Universally cited. Ratification still uneven.",
+    "sourceLabel": "ILO",
+    "sourceUrl": "https://www.ilo.org/"
+  },
+  {
+    "id": "fao-zero-hunger",
+    "board": "arrivals",
+    "code": "FAO",
+    "initiative": "ZERO HUNGER",
+    "title": "SDG 2 Zero Hunger and the Global Alliance Against Hunger",
+    "body": "Food and Agriculture Organization of the UN, with the G20 Global Alliance Against Hunger and Poverty",
+    "target": "2030",
+    "statuses": [
+      "DELAYED",
+      "UNDER REVIEW",
+      "RE-BASELINED"
+    ],
+    "dossier": "Zero hunger by 2030 remains the target. Hunger remains above its 2015 level. An alliance was launched to align the declarations that have been made against it.",
+    "slipped": "Zero hunger by 2030. Hunger above 2015 level. Alliance launched 2024.",
+    "sourceLabel": "FAO",
+    "sourceUrl": "https://www.fao.org/"
+  },
+  {
+    "id": "un-water-conference-2026",
+    "board": "departures",
+    "code": "SDG6",
+    "initiative": "WATER AGENDA",
+    "title": "UN 2026 Water Conference Action Agenda",
+    "body": "UN 2026 Water Conference, United Arab Emirates and Senegal, with UN-Water",
+    "target": "2030",
+    "statuses": [
+      "PLEDGED",
+      "CONVENING",
+      "DRAFTING"
+    ],
+    "dossier": "Commitments to safe water for all were made voluntarily and registered in a database. Progress will be measured against the database, which is not binding either.",
+    "sourceLabel": "UN-Water",
+    "sourceUrl": "https://www.unwater.org/"
+  },
+  {
+    "id": "irena-tripling-renewables",
+    "board": "departures",
+    "code": "IRENA",
+    "initiative": "TRIPLE RENEWABLE",
+    "title": "COP28 Tripling Renewables and Doubling Efficiency by 2030",
+    "body": "International Renewable Energy Agency, tracking the UAE Consensus",
+    "target": "2030",
+    "statuses": [
+      "PLEDGED",
+      "CONVENING",
+      "SIGNED"
+    ],
+    "dossier": "Capacity will triple and efficiency double by 2030. Annual tracking reports confirm the goal is reachable, provided the pace of the tracking is matched by the pace of the building.",
+    "sourceLabel": "IRENA",
+    "sourceUrl": "https://www.irena.org/"
+  },
+  {
+    "id": "isa-mining-code",
+    "board": "departures",
+    "code": "ISA",
+    "initiative": "MINING CODE",
+    "title": "ISA Deep-Sea Mining Code Exploitation Regulations",
+    "body": "International Seabed Authority, Council",
+    "target": "2027",
+    "statuses": [
+      "DRAFTING",
+      "CONVENING",
+      "PLEDGED"
+    ],
+    "dossier": "Regulations for mining the seabed have been in drafting since 2014. The 2025 roadmap was missed. Applicants are invited to wait for the code, or not, as the case may be.",
+    "sourceLabel": "International Seabed Authority",
+    "sourceUrl": "https://www.isa.org.jm/"
+  },
+  {
+    "id": "basel-waste-amendments",
+    "board": "arrivals",
+    "code": "BASEL",
+    "initiative": "E-WASTE AMEND",
+    "title": "Basel Convention Plastic Waste and E-Waste Amendments",
+    "body": "Basel, Rotterdam and Stockholm Conventions Secretariat (UNEP)",
+    "target": "2021",
+    "statuses": [
+      "UNDER REVIEW",
+      "DELAYED",
+      "RE-BASELINED"
+    ],
+    "dossier": "Shipments of plastic and electronic waste now require prior informed consent. Consent is being informed. Waste continues to travel, with paperwork.",
+    "slipped": "Plastic rules in force 2021. E-waste rules 2025. Shipments rerouted, not reduced.",
+    "sourceLabel": "Basel Convention",
+    "sourceUrl": "https://www.basel.int/"
+  },
+  {
+    "id": "un-ai-scientific-panel",
+    "board": "arrivals",
+    "code": "GDC",
+    "initiative": "AI SCIENCE PANEL",
+    "title": "UN Independent International Scientific Panel on AI",
+    "body": "United Nations, Global Digital Compact, with the Global Dialogue on AI Governance",
+    "target": "2026",
+    "statuses": [
+      "UNDER REVIEW",
+      "DELAYED",
+      "RE-BASELINED"
+    ],
+    "dossier": "A panel of scientists will assess artificial intelligence and report to a dialogue. Neither the panel nor the dialogue may bind anyone, which the technology has been informed of.",
+    "slipped": "Agreed 2024. Established 2025. Advisory by design. Enforcement not scheduled.",
+    "sourceLabel": "UN - Global Digital Compact",
+    "sourceUrl": "https://www.un.org/global-digital-compact/en"
+  },
+  {
+    "id": "coe-ai-convention",
+    "board": "departures",
+    "code": "COE",
+    "initiative": "AI CONVENTION",
+    "title": "Council of Europe Framework Convention on AI",
+    "body": "Council of Europe, Framework Convention on Artificial Intelligence and Human Rights",
+    "target": "2030",
+    "statuses": [
+      "SIGNED",
+      "RATIFYING",
+      "CONVENING"
+    ],
+    "dossier": "The first binding international treaty on AI has opened for signature. Parties may choose how it applies to the private sector, and national security is exempt from choosing.",
+    "sourceLabel": "Council of Europe - Artificial Intelligence",
+    "sourceUrl": "https://www.coe.int/en/web/artificial-intelligence"
+  },
+  {
+    "id": "itu-partner2connect",
+    "board": "departures",
+    "code": "ITU",
+    "initiative": "PARTNER2CONNECT",
+    "title": "ITU Partner2Connect Universal Connectivity Pledges",
+    "body": "International Telecommunication Union, Partner2Connect Digital Coalition",
+    "target": "2030",
+    "statuses": [
+      "PLEDGED",
+      "CONVENING",
+      "SIGNED"
+    ],
+    "dossier": "Pledges to connect the hardest-to-connect communities are being registered online, which is where the communities will be able to read about them once connected.",
+    "sourceLabel": "ITU - Partner2Connect",
+    "sourceUrl": "https://www.itu.int/itu-d/sites/partner2connect/"
+  },
+  {
+    "id": "ctbt-entry-into-force",
+    "board": "departures",
+    "code": "CTBT",
+    "initiative": "ENTRY INTO FORCE",
+    "title": "Comprehensive Nuclear-Test-Ban Treaty Entry into Force",
+    "body": "Preparatory Commission for the CTBT Organization",
+    "target": "1996",
+    "statuses": [
+      "SIGNED",
+      "RATIFYING"
+    ],
+    "dossier": "Opened for signature in 1996. Entry into force awaits the remaining Annex 2 states. The monitoring network is complete and operational, for a treaty that is neither.",
+    "sourceLabel": "CTBTO",
+    "sourceUrl": "https://www.ctbto.org/"
+  },
+  {
+    "id": "ccw-laws-gge",
+    "board": "departures",
+    "code": "CCW",
+    "initiative": "LAWS GGE",
+    "title": "CCW Expert Group on Lethal Autonomous Weapons Systems",
+    "body": "Convention on Certain Conventional Weapons, Group of Governmental Experts (UNODA)",
+    "target": "2026",
+    "statuses": [
+      "CONVENING",
+      "DRAFTING",
+      "PLEDGED"
+    ],
+    "dossier": "Experts have met in Geneva for over a decade to define the systems they are meeting about. Decisions are by consensus; the systems are not waiting for it.",
+    "sourceLabel": "UNODA - Convention on Certain Conventional Weapons",
+    "sourceUrl": "https://disarmament.unoda.org/the-convention-on-certain-conventional-weapons/"
+  },
+  {
+    "id": "copuos-space-lts",
+    "board": "arrivals",
+    "code": "COPUO",
+    "initiative": "SPACE LTS",
+    "title": "Guidelines for the Long-Term Sustainability of Outer Space",
+    "body": "UN Committee on the Peaceful Uses of Outer Space (UNOOSA)",
+    "target": "2019",
+    "statuses": [
+      "UNDER REVIEW",
+      "RE-BASELINED",
+      "POSTPONED"
+    ],
+    "dossier": "Voluntary guidelines were adopted in 2019. The working group on implementing them has had its mandate extended. The debris has not been consulted.",
+    "slipped": "Adopted 2019. Working group mandate extended. Orbit busier each review.",
+    "sourceLabel": "UNOOSA - Long-Term Sustainability",
+    "sourceUrl": "https://www.unoosa.org/oosa/en/ourwork/topics/long-term-sustainability-of-outer-space-activities.html"
   }
 ]

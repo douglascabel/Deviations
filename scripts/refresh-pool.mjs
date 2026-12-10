@@ -69,9 +69,13 @@ async function research(existing) {
     {
       role: 'user',
       content: `Today is ${today}. Search the official sites available to you for real international governance
-developments from roughly the last 30 days, covering climate (UNFCCC/COP), plastics (INC), trade (WTO), tax (OECD),
-financial regulation (Basel Committee/BIS, FSB, NGFS), biodiversity (CBD), shipping (IMO), aviation (ICAO), health (WHO),
-development (UN/SDGs) and similar.
+developments from roughly the last 30 days, covering climate (UNFCCC/COP), plastics (INC), trade (WTO), tax (OECD, UN
+tax convention), sovereign debt and development finance (IMF, World Bank, UN FfD), financial regulation (Basel
+Committee/BIS, FSB, NGFS), labour and human rights (ILO, OHCHR), food (FAO), water (UN-Water), energy (IEA, IRENA),
+biodiversity and the seabed (CBD, ISA), waste (Basel Convention), shipping (IMO), aviation (ICAO), health (WHO), AI and
+digital governance (UN, Council of Europe, ITU), disarmament and outer space (CTBTO, UNODA, UNOOSA), development
+(UN/SDGs) and similar. Favour areas with fewer entries on the board, so it keeps a mix of money, workers, nature, tech
+and geopolitics.
 
 Find about ${2 * (wanted.departures + wanted.arrivals)} candidates, split between:
 - DEPARTURES: something newly agreed, launched, pledged, convened or opened for signature.

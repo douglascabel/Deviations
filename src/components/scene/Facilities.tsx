@@ -7,7 +7,7 @@ import Airliner from './Airliner';
 /*
  * The airfield beyond the apron, sized to be read at a distance through the glass:
  *  - runway edge lights, with one jet taking off and one landing on a loop;
- *  - an arched maintenance hangar with its doors part open and a lit interior holding a tail fin;
+ *  - an arched maintenance hangar with its doors part open and a lit interior;
  *  - a sawtooth-roofed cargo warehouse with loading docks, ULD containers and a working forklift;
  *  - floodlight masts and the control tower.
  * Static structures are merged per material, so each building is a handful of draw calls.
@@ -57,9 +57,6 @@ function useFacilityResources() {
       new THREE.PlaneGeometry(94, 15.5).translate(0, 7.9, -27.4), // lit back wall, seen through the doors
       new THREE.PlaneGeometry(96, 56).rotateX(-Math.PI / 2).translate(0, 0.05, 0),
     ]);
-    // A tail fin visible through the doors.
-    const tailShape = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(5.5, 7.5), new THREE.Vector2(8, 7.5), new THREE.Vector2(8.5, 0)]);
-    const tail = new THREE.ExtrudeGeometry(tailShape, { depth: 0.4, bevelEnabled: false }).translate(-4, 7, 20);
 
     // Cargo warehouse: a long shed with a sawtooth roof and a row of loading docks.
     const shed = box(120, 12, 40, 0, 6, 0);
@@ -95,7 +92,7 @@ function useFacilityResources() {
 
     return {
       materials: { cladding, roof, dark, interior, accent, lamp, edgeLight, uld, forklift },
-      geometries: { vault, hangarWalls, hangarAccent, hangarInterior, tail, shed, teeth, docks, litDocks, ulds, mastGeometry, mastLamp, edgeLights, tower, towerCab, towerRoof },
+      geometries: { vault, hangarWalls, hangarAccent, hangarInterior, shed, teeth, docks, litDocks, ulds, mastGeometry, mastLamp, edgeLights, tower, towerCab, towerRoof },
     };
   }, []);
 }
@@ -199,7 +196,6 @@ export default function Facilities({ apronY }: { apronY: number }) {
         <mesh geometry={g.hangarWalls} material={m.cladding} />
         <mesh geometry={g.hangarAccent} material={m.accent} />
         <mesh geometry={g.hangarInterior} material={m.interior} />
-        <mesh geometry={g.tail} material={m.accent} />
       </group>
 
       {/* Cargo warehouse, east of the apron, with docks, containers and a forklift. */}

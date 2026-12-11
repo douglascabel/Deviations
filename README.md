@@ -165,6 +165,10 @@ For GitHub Pages hosted at `https://<user>.github.io/<repository>/`, build with 
 VITE_BASE_PATH=/<repository>/ npm run build
 ```
 
+## Link previews
+
+`index.html` carries the search description and the Open Graph and X/Twitter tags used for link previews. The preview image is `public/og-image.jpg` (1200 x 630, a screenshot of the board). Its tags use the absolute production address, `https://terminal-promises-xi.vercel.app/`, because most preview services ignore relative image paths: update them if the site moves to another domain.
+
 ## Credits
 
 The airliner model is ["Airplane"](https://sketchfab.com/3d-models/airplane-c93fcd7042e3451bb82e03f6cda0ea81) by [gompirulo](https://sketchfab.com/gompirulo), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It has been modified:

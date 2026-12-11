@@ -15,9 +15,13 @@ interface SourceGroup {
   count: number;
 }
 
+/** The organisation's website: subdomains (sdgs.un.org, ida.worldbank.org) group under their parent. */
 function siteOf(url: string): string {
   try {
-    return new URL(url).hostname.replace(/^www\./, '');
+    const parts = new URL(url).hostname.replace(/^www\./, '').split('.');
+    // Keep three labels for country second-level domains such as isa.org.jm or nationalarchives.gov.uk.
+    const countrySecondLevel = parts.length > 2 && parts[parts.length - 1].length === 2 && /^(org|gov|ac|co|com)$/.test(parts[parts.length - 2]);
+    return parts.slice(countrySecondLevel ? -3 : -2).join('.');
   } catch {
     return url;
   }

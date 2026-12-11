@@ -3,6 +3,7 @@ import { Text } from '@react-three/drei';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import signFont from '@fontsource/jost/files/jost-latin-600-normal.woff?url';
+import Plants from './Plants';
 import { BALCONY, FLIGHT_TUBE, FLOOR_Y, SHELL_HALF_WIDTH, wallZ } from './layout';
 
 /*
@@ -10,11 +11,16 @@ import { BALCONY, FLIGHT_TUBE, FLOOR_Y, SHELL_HALF_WIDTH, wallZ } from './layout
  *  - a sculpted information desk under the board: a stadium-shaped white counter on a recessed
  *    toe-kick, with a red counter top, two screens and brass lettering;
  *  - low pedestal benches with red cushions along the curved glass, each turned to follow the wall;
- *  - planters beside the corner piers;
+ *  - rubber plants in lacquered bowls beside the corner piers (see Plants.tsx);
  *  - gate signs on the balcony parapets, above the flight-tube portals.
  * Positions were checked against the lounges, piers and glass (see layout.ts). Each piece is
  * merged per material.
  */
+
+const PLANTERS: [number, number, number][] = [
+  [-14.2, 0, -4.2],
+  [14.2, 0, -4.2],
+];
 
 const DESK = { x: 0, z: -4.6, halfLength: 1.9, radius: 0.75, height: 1.05 };
 
@@ -98,30 +104,20 @@ export default function Furnishings() {
       const slope = (2 * x * 2.3) / 14 ** 2; // derivative of wallZ
       return { x, z: wallZ(x) + 1.7, yaw: -Math.atan(slope) };
     });
-    const planterGeometry = new THREE.CylinderGeometry(0.62, 0.48, 0.7, 32).translate(0, 0.35, 0);
-    const shrub = merge([
-      new THREE.IcosahedronGeometry(0.55, 1).translate(0, 1.05, 0),
-      new THREE.IcosahedronGeometry(0.4, 1).translate(0.3, 1.25, 0.15),
-      new THREE.IcosahedronGeometry(0.38, 1).translate(-0.28, 1.2, -0.1),
-    ]);
     return {
       desk,
       bench,
       benches,
-      planterGeometry,
-      shrub,
       materials: {
         lacquer: new THREE.MeshPhysicalMaterial({ color: '#F4F2EC', roughness: 0.25, clearcoat: 0.6, clearcoatRoughness: 0.15 }),
         toe: new THREE.MeshStandardMaterial({ color: '#2A2526', roughness: 0.8 }),
         counter: new THREE.MeshPhysicalMaterial({ color: '#A3192A', roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.12 }),
         screen: new THREE.MeshStandardMaterial({ color: '#0E1216', roughness: 0.2, metalness: 0.3, emissive: '#1B2A33', emissiveIntensity: 0.6 }),
         cushion: new THREE.MeshPhysicalMaterial({ color: '#B51E30', roughness: 0.8, sheen: 1, sheenColor: new THREE.Color('#FF6B78'), sheenRoughness: 0.5 }),
-        planter: new THREE.MeshStandardMaterial({ color: '#EFEDE6', roughness: 0.5 }),
-        leaves: new THREE.MeshStandardMaterial({ color: '#3E5A2E', roughness: 0.85, flatShading: true }),
       },
     };
   }, []);
-  const { desk, bench, benches, planterGeometry, shrub, materials: m } = resources;
+  const { desk, bench, benches, materials: m } = resources;
 
   const portalCentreZ = (FLIGHT_TUBE.z0 + FLIGHT_TUBE.z1) / 2;
   const parapetX = SHELL_HALF_WIDTH - BALCONY.depth - 0.1;
@@ -156,13 +152,8 @@ export default function Furnishings() {
         </group>
       ))}
 
-      {/* Planters beside the corner piers. */}
-      {[-1, 1].map((side) => (
-        <group key={side} position={[side * 14.2, 0, -4.2]}>
-          <mesh geometry={planterGeometry} material={m.planter} castShadow receiveShadow />
-          <mesh geometry={shrub} material={m.leaves} castShadow />
-        </group>
-      ))}
+      {/* Rubber plants in lacquered bowls beside the corner piers. */}
+      <Plants positions={PLANTERS} />
 
       {/* Gate signs on the balcony parapets, above the flight-tube portals. */}
       {[

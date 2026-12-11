@@ -2,7 +2,7 @@ import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { SERVICE_POINTS } from './Airliner';
-import { BeltLoader, Cart, CateringBase, CateringBox, FuelTruck, PowerUnit, Pushback, Scissor, Tug, makeCrewGeometry } from './Vehicles';
+import { BeltLoader, Cart, CateringBase, CateringBox, FuelTruck, PowerUnit, Pushback, Scissor, Tug } from './Vehicles';
 
 /*
  * Ground handling around a parked aircraft, in the aircraft's local frame (nose toward -x, right
@@ -15,7 +15,7 @@ import { BeltLoader, Cart, CateringBase, CateringBox, FuelTruck, PowerUnit, Push
  *  - the baggage train drives in, waits beside the belt loader while bags ride up the belt, and leaves;
  *  - the catering truck's box rises to the rear door, stays, and lowers;
  *  - the fuel truck stands under the wing with its hose connected;
- *  - ground crew move about the belt loader, and every vehicle has a flashing amber beacon.
+ *  - every vehicle has a flashing amber beacon.
  *
  * Vehicles come from Vehicles.tsx (detailed models merged per material). One useFrame drives the
  * whole turnaround. Only parked vehicles cast into the sun's shadow map (it is rendered once);
@@ -136,8 +136,6 @@ export function Turnaround({ offset = 0 }: { offset?: number }) {
   const bags = useRef<THREE.InstancedMesh>(null);
   const cateringBox = useRef<THREE.Group>(null);
   const scissor = useRef<THREE.Group>(null);
-  const crew = useRef<(THREE.InstancedMesh | null)[]>([]);
-  const crewGeometry = useMemo(makeCrewGeometry, []);
   const helper = useMemo(() => new THREE.Object3D(), []);
 
   const door = SERVICE_POINTS.forwardCargoDoor;
@@ -159,17 +157,6 @@ export function Turnaround({ offset = 0 }: { offset?: number }) {
     ]);
     return new THREE.TubeGeometry(curve, 24, 0.07, 6, false);
   }, [fuel.x, fuel.y, fuel.z]);
-
-  const crewSpots = useMemo(
-    () => [
-      { x: door.x - 1.5, z: beltBase.z + 1.2, range: 1.6, speed: 0.7 },
-      { x: door.x + 1.8, z: beltBase.z + 0.6, range: 1.2, speed: 0.9 },
-      { x: 7.5, z: 17.6, range: 0.8, speed: 0.4 }, // refuelling operator
-      { x: SERVICE_POINTS.noseGearX - 9, z: 2.6, range: 0.6, speed: 0.3 }, // pushback driver
-      { x: rear.x - 2.5, z: 7.4, range: 1.4, speed: 0.6 },
-    ],
-    [beltBase.z, door.x, rear.x],
-  );
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime + offset;
@@ -203,16 +190,6 @@ export function Turnaround({ offset = 0 }: { offset?: number }) {
       cateringBox.current.position.y = 1.1 + lift * (rear.y - 1.15);
       if (scissor.current) scissor.current.scale.y = Math.max(0.05, cateringBox.current.position.y - 1.05);
     }
-
-    // Crew pace about their work.
-    crewSpots.forEach((spot, index) => {
-      const sway = Math.sin(t * spot.speed + index * 1.7);
-      helper.position.set(spot.x + sway * spot.range, 0, spot.z + Math.cos(t * spot.speed * 0.7 + index) * spot.range * 0.4);
-      helper.rotation.set(0, Math.cos(t * spot.speed + index * 1.7) > 0 ? 0 : Math.PI, 0);
-      helper.updateMatrix();
-      for (const mesh of crew.current) mesh?.setMatrixAt(index, helper.matrix);
-    });
-    for (const mesh of crew.current) if (mesh) mesh.instanceMatrix.needsUpdate = true;
 
     // Amber beacons rotate: approximate with staggered flashes.
     m.amber.forEach((material, index) => {
@@ -275,16 +252,6 @@ export function Turnaround({ offset = 0 }: { offset?: number }) {
         <PowerUnit />
         <Blob length={2.2} width={1.3} />
       </group>
-
-      {/* Ground crew in hi-vis: one instanced mesh per material, sharing matrices. */}
-      {crewGeometry.parts.map(({ geometry, material }, index) => (
-        <instancedMesh
-          key={index}
-          ref={(node) => (crew.current[index] = node)}
-          args={[geometry, material, crewSpots.length]}
-          frustumCulled={false}
-        />
-      ))}
     </group>
   );
 }

@@ -108,13 +108,12 @@ ANTHROPIC_API_KEY=... npm run refresh-pool -- --dry-run
   - a baggage tractor and canvas-covered carts with bags inside;
   - a belt loader with railings and rollers;
   - a scissor-lift catering truck;
-  - a pushback tug and a ground power unit;
-  - hi-vis crew figures.
+  - a pushback tug and a ground power unit.
 - `Apron.tsx` runs a turnaround around each parked jet, laid out in the aircraft's own frame and checked for clearance against the airframe:
   - a baggage train that drives in, waits while bags ride up the belt loader, and leaves;
   - a catering truck whose box rises to the rear door;
   - a fuel truck with its hose to the wing;
-  - a pushback tug, a ground power unit, ground crew, and flashing amber beacons.
+  - a pushback tug, a ground power unit, and flashing amber beacons.
 - `Facilities.tsx` builds the airfield beyond the apron:
   - a runway with a jet taking off and landing on a loop (moving jets show beacon, navigation and strobe lights);
   - an arched maintenance hangar with its doors open onto a lit interior;

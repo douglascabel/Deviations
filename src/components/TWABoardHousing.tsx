@@ -60,8 +60,11 @@ function CameraRig({ selection, focus }: { selection: Selection | null; focus: B
     const halfFov = THREE.MathUtils.degToRad(camera.fov / 2);
     // Fit the full 18.6-unit board width (plus margin) at any aspect ratio.
     const widthFit = 23 / (2 * Math.tan(halfFov) * aspect);
-    const heightFit = 14 / (2 * Math.tan(halfFov));
-    const distance = Math.max(22, widthFit, heightFit);
+    // Short landscape windows (phones on their side) have a slimmer header, so the board can come
+    // closer and fill more of the height.
+    const short = size.height < 520 && aspect > 1;
+    const heightFit = (short ? 10 : 14) / (2 * Math.tan(halfFov));
+    const distance = Math.max(short ? 16 : 22, widthFit, heightFit);
     rig.maxDistance = Math.max(34, distance + 6);
 
     const fit = (width: number) => width / (2 * Math.tan(halfFov) * aspect);

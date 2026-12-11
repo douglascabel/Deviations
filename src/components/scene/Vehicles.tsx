@@ -540,36 +540,3 @@ export function PowerUnit() {
   const parts = useMemo(() => built('gpu', makeGpu), []);
   return <Model parts={parts} />;
 }
-
-/* ---------------------------------------------------------------------------- ground crew ---- */
-
-/** A ground-crew figure in hi-vis, as separate geometries per material for instancing. */
-export function makeCrewGeometry() {
-  const legs = mergeGeometries([
-    new THREE.CapsuleGeometry(0.075, 0.72, 3, 8).translate(0, 0.46, 0.1),
-    new THREE.CapsuleGeometry(0.075, 0.72, 3, 8).translate(0, 0.46, -0.1),
-    new THREE.BoxGeometry(0.22, 0.1, 0.12).translate(0.04, 0.05, 0.1),
-    new THREE.BoxGeometry(0.22, 0.1, 0.12).translate(0.04, 0.05, -0.1),
-  ].map((g) => g.toNonIndexed()));
-  const vest = mergeGeometries([
-    new THREE.CapsuleGeometry(0.19, 0.42, 4, 12).scale(0.75, 1, 1).translate(0, 1.22, 0),
-    new THREE.CapsuleGeometry(0.06, 0.5, 3, 8).rotateX(0.12).translate(0, 1.18, 0.28),
-    new THREE.CapsuleGeometry(0.06, 0.5, 3, 8).rotateX(-0.12).translate(0, 1.18, -0.28),
-  ].map((g) => g.toNonIndexed()));
-  const bands = mergeGeometries([
-    new THREE.CylinderGeometry(0.205, 0.205, 0.05, 16, 1, true).scale(0.75, 1, 1).translate(0, 1.1, 0),
-    new THREE.CylinderGeometry(0.205, 0.205, 0.05, 16, 1, true).scale(0.75, 1, 1).translate(0, 1.3, 0),
-  ].map((g) => g.toNonIndexed()));
-  const head = new THREE.SphereGeometry(0.11, 12, 10).translate(0.01, 1.66, 0);
-  const helmet = new THREE.SphereGeometry(0.125, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2).translate(0.01, 1.7, 0);
-  if (!legs || !vest || !bands) throw new Error('Unable to build crew geometry.');
-  return {
-    parts: [
-      { geometry: legs, material: new THREE.MeshStandardMaterial({ color: '#23272E', roughness: 0.85 }) },
-      { geometry: vest, material: new THREE.MeshStandardMaterial({ color: '#E9C21C', roughness: 0.7, emissive: '#3A2C00' }) },
-      { geometry: bands, material: new THREE.MeshStandardMaterial({ color: '#D9DDE0', roughness: 0.3, metalness: 0.4, side: THREE.DoubleSide }) },
-      { geometry: head, material: new THREE.MeshStandardMaterial({ color: '#B98A6A', roughness: 0.7 }) },
-      { geometry: helmet, material: new THREE.MeshStandardMaterial({ color: '#F2F2EE', roughness: 0.4 }) },
-    ],
-  };
-}

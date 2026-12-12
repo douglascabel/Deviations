@@ -141,7 +141,7 @@ The board plays a recorded split-flap clatter, `public/sounds/split-flap-loop.mp
 - **Start and stop:** each voice starts at a random point in the loop and fades out within a fraction of a second when the board comes to rest.
 - **Fallback:** if the file can't be loaded, the engine falls back to physically modelled per-flap synthesis (plate modes, housing knock, rebound, latch tick and motor whir) through a generated hall reverb.
 
-Sound starts muted, and the header toggle turns it on and off.
+Sound is on by default. Browsers only allow audio after a visitor interacts with the page, so it starts on the first tap, click or key press anywhere (immediately where the browser permits autoplay). The header toggle turns it off and on.
 
 **About the recording.** The loop was cut from a clip of the *Jet Lag: The Game* intro on a split-flap display, which you supplied. Its rights belong to that show's creators. Before distributing the site publicly, replace it with a recording you own or one licensed for reuse (for example CC0). Swapping that single file is all it takes. To rebuild a loop from a new recording:
 1. trim it to the clatter only;

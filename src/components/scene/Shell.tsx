@@ -6,6 +6,7 @@ import {
   SEAM_HALF_WIDTH,
   SHELL_FRONT_Z,
   SHELL_HALF_WIDTH,
+  SKYLIGHT_RISE,
   shellBackZ,
   shellY,
   wallZ,
@@ -99,12 +100,38 @@ function makeSkylightGeometry(): THREE.BufferGeometry {
     const x0 = SEAM_HALF_WIDTH;
     const z0 = shellBackZ(x0);
     const z = z0 + (SHELL_FRONT_Z - z0) * (j / segments);
-    const y = shellY(x0, z) + 0.12;
+    const y = shellY(x0, z) + SKYLIGHT_RISE;
     positions.push(-SEAM_HALF_WIDTH - 0.05, y, z, SEAM_HALF_WIDTH + 0.05, y, z);
   }
   for (let j = 0; j < segments; j += 1) {
     const a = j * 2;
     indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+/** Concrete curbs that carry the skylight above the inner edges of both wings. */
+function makeCurbGeometry(): THREE.BufferGeometry {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const segments = 80;
+  const z0 = shellBackZ(SEAM_HALF_WIDTH);
+  for (const side of [-1, 1]) {
+    const start = positions.length / 3;
+    const x = side * SEAM_HALF_WIDTH;
+    for (let j = 0; j <= segments; j += 1) {
+      const z = z0 + (SHELL_FRONT_Z - z0) * (j / segments);
+      const y = shellY(SEAM_HALF_WIDTH, z);
+      positions.push(x, y - 0.02, z, x, y + SKYLIGHT_RISE + 0.01, z);
+    }
+    for (let j = 0; j < segments; j += 1) {
+      const a = start + j * 2;
+      indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+    }
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
@@ -129,6 +156,7 @@ export default function Shell() {
   const wings = useMemo(() => [makeWingGeometry(-1), makeWingGeometry(1)], []);
   const rims = useMemo(() => [makeRimGeometry(-1), makeRimGeometry(1)], []);
   const skylight = useMemo(makeSkylightGeometry, []);
+  const curbs = useMemo(makeCurbGeometry, []);
   const piers = useMemo(
     () =>
       ([-1, 1] as const).map((side) => {
@@ -142,7 +170,7 @@ export default function Shell() {
   const glazingBars = useMemo(() => {
     const bars: { y: number; z: number }[] = [];
     const z0 = shellBackZ(SEAM_HALF_WIDTH);
-    for (let z = z0 + 0.8; z < SHELL_FRONT_Z; z += 2.6) bars.push({ y: shellY(SEAM_HALF_WIDTH, z) + 0.08, z });
+    for (let z = z0 + 0.8; z < SHELL_FRONT_Z; z += 2.6) bars.push({ y: shellY(SEAM_HALF_WIDTH, z) + SKYLIGHT_RISE - 0.04, z });
     return bars;
   }, []);
 
@@ -174,6 +202,9 @@ export default function Shell() {
           />
         </mesh>
       ))}
+      <mesh geometry={curbs}>
+        <meshStandardMaterial map={concrete.map} roughness={0.95} color="#E4E0D8" side={THREE.DoubleSide} />
+      </mesh>
       <mesh geometry={skylight}>
         <meshBasicMaterial color="#F4FAFF" side={THREE.DoubleSide} toneMapped={false} />
       </mesh>

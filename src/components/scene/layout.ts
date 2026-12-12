@@ -48,12 +48,23 @@ export function shellY(x: number, z: number): number {
   return 6.1 + (6.2 + 4.2 * lift) * lobe * edgeFall * saddle;
 }
 
-/** Top of the raked window wall at x: where the glass meets the underside of the shell. */
+/** The skylight glazing in the seam sits this far above the wing edges, on a concrete curb. */
+export const SKYLIGHT_RISE = 0.12;
+
+/** Underside of the roof at (x, z): the shell, or within the seam, the skylight glazing. */
+export function soffitY(x: number, z: number): number {
+  return Math.abs(x) < SEAM_HALF_WIDTH ? shellY(SEAM_HALF_WIDTH, z) + SKYLIGHT_RISE : shellY(x, z);
+}
+
+/**
+ * Top of the raked window wall at x: where the glass meets the underside of the roof. Within the
+ * seam the glass rises to the skylight, so the end of the seam is closed rather than open to the sky.
+ */
 export function glassTop(x: number): { y: number; z: number } {
   const baseZ = wallZ(x);
-  const roughHeight = shellY(x, baseZ) - FLOOR_Y;
+  const roughHeight = soffitY(x, baseZ) - FLOOR_Y;
   const z = baseZ - WALL_RAKE * roughHeight;
-  return { y: shellY(x, z) - 0.04, z };
+  return { y: soffitY(x, z) - 0.04, z };
 }
 
 /** Back edge of the shell: it overhangs the top of the glass like a wing's leading edge. */

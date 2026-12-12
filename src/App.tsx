@@ -14,7 +14,7 @@ import {
   type Board,
   type BoardState,
 } from './data/governanceService';
-import { muteSound, unmuteSound } from './utils/soundEngine';
+import { enableSound, muteSound, subscribeSoundState, unmuteSound, type SoundState } from './utils/soundEngine';
 import SourcesPanel from './components/SourcesPanel';
 import TitleCard from './components/TitleCard';
 
@@ -47,7 +47,7 @@ export default function App() {
   const [board, setBoard] = useState<BoardState>(emptyBoardState);
   const [reshuffle, setReshuffle] = useState(0);
   const [selection, setSelection] = useState<Selection | null>(null);
-  const [isMuted, setIsMuted] = useState(true);
+  const [sound, setSound] = useState<SoundState>('off');
   const [showSources, setShowSources] = useState(false);
   const compact = useCompactLayout();
   const [focusBoard, setFocusBoard] = useState<Board>('departures');
@@ -117,14 +117,17 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [selection]);
 
-  const toggleSound = async () => {
-    if (isMuted) {
-      await unmuteSound();
-      setIsMuted(false);
-    } else {
-      muteSound();
-      setIsMuted(true);
-    }
+  // Sound is on by default; it becomes audible on the first tap, click or key press, as browsers require.
+  useEffect(() => {
+    const unsubscribe = subscribeSoundState(setSound);
+    enableSound();
+    return unsubscribe;
+  }, []);
+
+  const toggleSound = () => {
+    // The label shows the current setting, so a click always flips it, even before audio has started.
+    if (sound === 'off') void unmuteSound();
+    else muteSound();
   };
 
   const selectedItem = selection ? board[selection.board][selection.row]?.item ?? null : null;
@@ -150,11 +153,17 @@ export default function App() {
           <button
             type="button"
             onClick={toggleSound}
-            aria-label={isMuted ? 'Unmute split-flap sound' : 'Mute split-flap sound'}
-            aria-pressed={!isMuted}
+            aria-label={
+              sound === 'on'
+                ? 'Mute split-flap sound'
+                : sound === 'waiting'
+                  ? 'Split-flap sound starts on your first tap or click'
+                  : 'Unmute split-flap sound'
+            }
+            aria-pressed={sound !== 'off'}
             className="pointer-events-auto whitespace-nowrap border border-[#596058]/30 bg-[#eef1ee]/75 px-3 py-2 text-[9px] font-semibold uppercase tracking-[0.18em] text-[#3b433d] backdrop-blur transition hover:border-[#596058]/65 hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#596058]"
           >
-            {isMuted ? 'Sound off' : 'Sound on'}
+            {sound === 'off' ? 'Sound off' : 'Sound on'}
           </button>
         </div>
       </header>

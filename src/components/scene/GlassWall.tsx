@@ -1,10 +1,12 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { FLOOR_Y, SHELL_HALF_WIDTH, glassTop, wallZ } from './layout';
+import { FLOOR_Y, SEAM_HALF_WIDTH, SHELL_HALF_WIDTH, glassTop, wallZ } from './layout';
 
 const BAYS = 14;
 const COLUMNS_PER_BAY = 4;
 const TRANSOM_HEIGHTS = [FLOOR_Y + 0.32, -2.2, 1.9, 6.4, 10.6];
+/** Depth of the head frame along the top of the glass. */
+const HEAD_HEIGHT = 0.16;
 
 interface Mullion {
   from: THREE.Vector3;
@@ -31,18 +33,28 @@ function pointAtHeight(x: number, y: number): THREE.Vector3 | null {
   return bottom.lerp(top, t);
 }
 
-/** All the panes as one surface whose top edge follows the underside of the shell. */
+/**
+ * Plan positions sampled along the wall: the pane columns, plus both sides of each edge of the
+ * skylight seam, where the top of the glass steps up from the shell to the skylight.
+ */
+function topLineXs(): number[] {
+  const columns = BAYS * COLUMNS_PER_BAY;
+  const xs = Array.from({ length: columns + 1 }, (_, i) => -SHELL_HALF_WIDTH + (2 * SHELL_HALF_WIDTH * i) / columns);
+  for (const side of [-1, 1]) xs.push(side * (SEAM_HALF_WIDTH - 0.002), side * (SEAM_HALF_WIDTH + 0.002));
+  return xs.sort((a, b) => a - b);
+}
+
+/** All the panes as one surface whose top edge follows the underside of the roof. */
 function makeGlassGeometry(): THREE.BufferGeometry {
   const positions: number[] = [];
   const indices: number[] = [];
-  const columns = BAYS * COLUMNS_PER_BAY;
-  for (let i = 0; i <= columns; i += 1) {
-    const x = -SHELL_HALF_WIDTH + (2 * SHELL_HALF_WIDTH * i) / columns;
+  const xs = topLineXs();
+  for (const x of xs) {
     const bottom = basePoint(x);
     const top = topPoint(x);
     positions.push(bottom.x, bottom.y, bottom.z, top.x, top.y, top.z);
   }
-  for (let i = 0; i < columns; i += 1) {
+  for (let i = 0; i < xs.length - 1; i += 1) {
     const a = i * 2;
     indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
   }
@@ -67,6 +79,12 @@ function makeMullions(): Mullion[] {
       const to = pointAtHeight(x1, y);
       if (from && to) mullions.push({ from, to, thickness: y === TRANSOM_HEIGHTS[0] ? 0.5 : 0.07, depth: 0.22 });
     }
+  }
+  // Head frame: a continuous channel along the top of the glass, tight against the roof, so every
+  // mullion lands on a frame rather than stopping short against the concrete.
+  const head = topLineXs().map((x) => topPoint(x).add(new THREE.Vector3(0, -HEAD_HEIGHT / 2 + 0.04, 0)));
+  for (let i = 0; i < head.length - 1; i += 1) {
+    mullions.push({ from: head[i], to: head[i + 1], thickness: HEAD_HEIGHT, depth: 0.3 });
   }
   return mullions;
 }

@@ -293,23 +293,107 @@ async function loadLoop(target: Engine): Promise<void> {
   }
 }
 
-export async function unmuteSound(): Promise<void> {
+/**
+ * Sound is on by default. Browsers only let a page start audio after the visitor has interacted
+ * with it, so until then the sound is 'waiting': the engine is built and the recording decoded,
+ * and the first tap, click or key press anywhere on the page starts it.
+ */
+export type SoundState = 'off' | 'waiting' | 'on';
+
+const stateListeners = new Set<(state: SoundState) => void>();
+let lastState: SoundState = 'off';
+
+function soundState(): SoundState {
+  if (muted) return 'off';
+  return engine && engine.context.state === 'running' ? 'on' : 'waiting';
+}
+
+function emitState(): void {
+  const state = soundState();
+  if (state === lastState) return;
+  lastState = state;
+  stateListeners.forEach((listener) => listener(state));
+}
+
+export function subscribeSoundState(listener: (state: SoundState) => void): () => void {
+  stateListeners.add(listener);
+  listener(soundState());
+  return () => {
+    stateListeners.delete(listener);
+  };
+}
+
+function ensureEngine(): AudioContext {
   if (!engine || engine.context.state === 'closed') {
-    engine = createEngine(new AudioContext());
+    const context = new AudioContext();
+    context.addEventListener('statechange', emitState);
+    engine = createEngine(context);
     void loadLoop(engine);
   }
-  await (engine.context as AudioContext).resume();
+  return engine.context as AudioContext;
+}
+
+/** Events that count as a user gesture for audio in current browsers (touchend for iOS Safari). */
+const UNLOCK_EVENTS = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as const;
+let unlockArmed = false;
+
+function unlock(): void {
+  if (muted || !engine || engine.context.state === 'running') {
+    disarmUnlock();
+    return;
+  }
+  // Resume inside the gesture itself; don't await it, as the promise may stay pending until allowed.
+  void (engine.context as AudioContext)
+    .resume()
+    .then(emitState)
+    .catch(() => undefined);
+}
+
+function armUnlock(): void {
+  if (unlockArmed || typeof window === 'undefined') return;
+  unlockArmed = true;
+  for (const type of UNLOCK_EVENTS) window.addEventListener(type, unlock, { capture: true, passive: true });
+}
+
+function disarmUnlock(): void {
+  if (!unlockArmed) return;
+  unlockArmed = false;
+  for (const type of UNLOCK_EVENTS) window.removeEventListener(type, unlock, { capture: true });
+}
+
+/** Turn the sound on as soon as the browser allows: at once if it permits autoplay, else on first input. */
+export function enableSound(): void {
   muted = false;
+  const context = ensureEngine();
+  if (context.state !== 'running') {
+    armUnlock();
+    void context
+      .resume()
+      .then(emitState)
+      .catch(() => undefined);
+  }
+  emitState();
+}
+
+/** The sound button: called from a click, so the context can start straight away. */
+export async function unmuteSound(): Promise<void> {
+  muted = false;
+  const context = ensureEngine();
+  emitState();
+  await context.resume();
+  emitState();
 }
 
 export function muteSound(): void {
   muted = true;
+  disarmUnlock();
   if (engine) {
     engine.motorGain.gain.setTargetAtTime(0, engine.context.currentTime, 0.05);
     releaseVoice(engine, 'left');
     releaseVoice(engine, 'right');
   }
   motorLevel = 0;
+  emitState();
 }
 
 function releaseVoice(target: Engine, side: 'left' | 'right'): void {
